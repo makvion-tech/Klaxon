@@ -6,8 +6,11 @@ export const company = {
     address: 'No. 1 Uba Obasi Street, off MCC Road, Aba, Abia State, Nigeria',
     phone: '',
     email: '',
-    // Example: { label: 'Facebook', href: 'https://...' }
-    socials: [],
+    socials: [
+    { label: 'Facebook', href: 'https://facebook.com/klaxonford' },
+    { label: 'Instagram', href: 'https://instagram.com/klaxonford' },
+    { label: 'LinkedIn', href: 'https://linkedin.com/company/klaxonford' },
+],
 }
 
 export const HERO_IMAGE = '/images/hero-farm.png'

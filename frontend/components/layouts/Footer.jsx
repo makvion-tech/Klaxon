@@ -6,8 +6,11 @@ const products = ['Sesame Seed', 'Shea Butter', 'Cashew Nuts', 'Cocoa Beans', 'H
 
 const links = [
     { to: '/', label: 'Home' },
+    { to: '/about', label: 'About Us' },
     { to: '/products', label: 'Products' },
+    { to: '/how-we-export', label: 'How We Export' },
     { to: '/contact', label: 'Contact Us' },
+    { to: '/privacy-policy', label: 'Privacy Policy' },
 ]
 
 const linkClass = 'font-body text-sm text-white/75 hover:text-gold-400 transition-colors'

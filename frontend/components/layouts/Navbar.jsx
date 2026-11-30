@@ -5,12 +5,14 @@ import { company } from '../company'
 
 const navLinks = [
     { to: '/', label: 'Home' },
+    { to: '/about', label: 'About Us' },
     { to: '/products', label: 'Products' },
+    { to: '/how-we-export', label: 'How We Export' },
     { to: '/contact', label: 'Contact Us' },
 ]
 
 // Pages with a picture at the top, where the navbar can start transparent
-const heroPages = ['/', '/products', '/contact']
+const heroPages = ['/', '/about', '/products', '/how-we-export', '/contact', '/privacy-policy']
 
 export default function Navbar() {
     const [open, setOpen] = useState(false)
@@ -38,7 +40,7 @@ export default function Navbar() {
                     <span className="font-display font-bold text-lg sm:text-xl text-white">{company.name}</span>
                 </Link>
 
-                <div className="hidden md:flex items-center gap-8">
+                <div className="hidden lg:flex items-center gap-8">
                     {navLinks.map(link => (
                         <NavLink
                             key={link.to}
@@ -55,7 +57,7 @@ export default function Navbar() {
 
                 <Link
                     to="/contact"
-                    className="hidden md:inline-flex items-center gap-3 bg-forest-800 text-white text-sm font-semibold pl-5 pr-2.5 py-2.5 rounded-full hover:bg-forest-700 transition-colors"
+                    className="hidden lg:inline-flex items-center gap-3 bg-forest-800 text-white text-sm font-semibold pl-5 pr-2.5 py-2.5 rounded-full hover:bg-forest-700 transition-colors"
                 >
                     Request a Quote
                     <span className="w-6 h-6 rounded-full bg-gold-400 flex items-center justify-center">
@@ -68,14 +70,14 @@ export default function Navbar() {
                     onClick={() => setOpen(!open)}
                     aria-label={open ? 'Close menu' : 'Open menu'}
                     aria-expanded={open}
-                    className="md:hidden p-2 text-white"
+                    className="lg:hidden p-2 text-white"
                 >
                     {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
                 </button>
             </div>
 
             {open && (
-                <div className="md:hidden border-t border-white/15 px-4 py-4 space-y-1">
+                <div className="lg:hidden border-t border-white/15 px-4 py-4 space-y-1">
                     {navLinks.map(link => (
                         <NavLink
                             key={link.to}

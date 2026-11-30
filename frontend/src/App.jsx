@@ -4,15 +4,23 @@ import Products from '../pages/products'
 import ProductDetail from '../pages/Productdetail'
 import Contact from '../pages/contact'
 import AdminLogin from '../pages/Adminlogin'
+import AdminApp from '../admin/AdminApp'
+import About from '../pages/About'
+import HowWeExport from '../pages/HowWeExport'
+import PrivacyPolicy from '../pages/PrivacyPolicy'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/how-we-export" element={<HowWeExport />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/products" element={<Products />} />
       <Route path="/products/:slug" element={<ProductDetail />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/*" element={<AdminApp />} />
     </Routes>
   )
 }

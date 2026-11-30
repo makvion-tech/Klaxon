@@ -1,33 +1,12 @@
 import axios from 'axios'
 
+// Requests go to /api on the same address as the website.
+// In development, Vite forwards them to the backend (see README).
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
-  timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
+  baseURL: '/api',
+  withCredentials: true,
+  timeout: 30000,
+  headers: { 'X-Requested-With': 'XMLHttpRequest' },
 })
-
-// Request interceptor
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('kfa_token')
-    if (token) config.headers.Authorization = `Bearer ${token}`
-    return config
-  },
-  (error) => Promise.reject(error)
-)
-
-// Response interceptor
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('kfa_token')
-      if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
-        window.location.href = '/admin/login'
-      }
-    }
-    return Promise.reject(error)
-  }
-)
 
 export default api
