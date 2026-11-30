@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Star, MapPin, Package, Shield, ChevronLeft, Send, CheckCircle } from 'lucide-react'
+import { Star, MapPin, Package, ChevronLeft, Send, CheckCircle } from 'lucide-react'
 
 import { StarRating } from '../components/ui/ProductCard'
 import { PageLoader } from '../components/ui/Skeleton'
@@ -9,6 +8,7 @@ import api from '../src/utils/api'
 import toast from 'react-hot-toast'
 import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
+import { company } from '../components/company'
 
 const specs = [
     { key: 'origin', label: 'Origin' },
@@ -19,6 +19,10 @@ const specs = [
     { key: 'packaging', label: 'Packaging' },
     { key: 'unit', label: 'Unit' },
 ]
+
+const inputClass =
+    'w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-800'
+const labelClass = 'block font-body text-sm font-semibold text-forest-900 mb-1.5'
 
 export default function ProductDetail() {
     const { slug } = useParams()
@@ -31,6 +35,9 @@ export default function ProductDetail() {
     const [sendingInquiry, setSendingInquiry] = useState(false)
 
     useEffect(() => {
+        setLoading(true)
+        setProduct(null)
+        setSubmitted(false)
         api.get(`/products/${slug}`)
             .then(res => setProduct(res.data.data))
             .catch(() => toast.error('Product not found'))
@@ -57,10 +64,10 @@ export default function ProductDetail() {
         setSendingInquiry(true)
         try {
             await api.post('/inquiries', { ...inquiryForm, productId: product.id })
-            toast.success('Inquiry sent! Our team will contact you within 24 hours.')
+            toast.success('Your enquiry has been sent.')
             setInquiryForm({ name: '', email: '', company: '', country: '', quantity: '', message: '' })
         } catch (err) {
-            toast.error('Failed to send inquiry. Please try again.')
+            toast.error('Failed to send enquiry. Please try again.')
         } finally {
             setSendingInquiry(false)
         }
@@ -68,16 +75,18 @@ export default function ProductDetail() {
 
     if (loading) return <PageLoader />
     if (!product) return (
-        <div className="min-h-screen flex items-center justify-center">
-            <div className="text-center">
-                <h2 className="font-display text-2xl text-gray-600 mb-4">Product not found</h2>
-                <Link to="/products" className="btn-primary">Back to Products</Link>
+        <div className="min-h-screen bg-white">
+            <Navbar />
+            <div className="text-center px-4 pt-40 pb-24">
+                <h1 className="font-display text-2xl font-bold text-forest-900 mb-6">Product not found</h1>
+                <Link to="/products" className="inline-block bg-forest-900 text-white px-7 py-3.5 rounded-full font-semibold">Back to Products</Link>
             </div>
+            <Footer />
         </div>
     )
 
     return (
-        <div className="min-h-screen bg-ivory-100">
+        <div className="min-h-screen bg-white">
             <Navbar />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
@@ -92,42 +101,38 @@ export default function ProductDetail() {
 
                 <div className="grid lg:grid-cols-2 gap-12 mb-16">
                     {/* Image */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="relative"
-                    >
+                    <div className="relative">
                         <div className="rounded-2xl overflow-hidden bg-white shadow-sm aspect-[4/3]">
                             {product.imageUrl ? (
                                 <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
                             ) : (
-                                <div className="w-full h-full bg-gradient-to-br from-forest-900 to-forest-700 flex items-center justify-center">
-                                    <Package className="w-20 h-20 text-forest-600" />
+                                <div className="w-full h-full bg-forest-900 flex items-center justify-center">
+                                    <Package className="w-20 h-20 text-white/40" />
                                 </div>
                             )}
                         </div>
                         <div className="absolute top-4 left-4 flex gap-2">
                             {product.isFeatured && (
-                                <span className="px-3 py-1 bg-gold-500 text-white text-xs font-mono font-medium rounded-lg">Featured</span>
+                                <span className="px-3 py-1 bg-gold-400 text-forest-950 text-xs font-semibold rounded-full">Featured</span>
                             )}
-                            <span className="px-3 py-1 bg-forest-900 text-white text-xs font-mono font-medium rounded-lg">
-                                {product.category?.name}
-                            </span>
+                            {product.category?.name && (
+                                <span className="px-3 py-1 bg-forest-900 text-white text-xs font-semibold rounded-full">
+                                    {product.category.name}
+                                </span>
+                            )}
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* Details */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.1 }}
-                    >
-                        <div className="flex items-center gap-2 mb-4">
-                            <StarRating rating={Math.round(product.avgRating || 0)} size="md" />
-                            <span className="font-body text-sm text-gray-500">
-                                {product.avgRating?.toFixed(1)} ({product.feedbacks?.length} reviews)
-                            </span>
-                        </div>
+                    <div>
+                        {product.feedbacks?.length > 0 && (
+                            <div className="flex items-center gap-2 mb-4">
+                                <StarRating rating={Math.round(product.avgRating || 0)} size="md" />
+                                <span className="font-body text-sm text-gray-600">
+                                    {product.avgRating?.toFixed(1)} ({product.feedbacks.length} {product.feedbacks.length === 1 ? 'review' : 'reviews'})
+                                </span>
+                            </div>
+                        )}
 
                         <h1 className="font-display text-3xl sm:text-4xl font-bold text-forest-900 mb-4">{product.name}</h1>
 
@@ -146,28 +151,24 @@ export default function ProductDetail() {
                             <div className="divide-y divide-gray-50">
                                 {specs.filter(s => product[s.key]).map(({ key, label }) => (
                                     <div key={key} className="flex items-center px-5 py-3">
-                                        <span className="font-body text-xs text-gray-400 w-28 shrink-0">{label}</span>
+                                        <span className="font-body text-xs text-gray-500 w-28 shrink-0">{label}</span>
                                         <span className="font-body font-medium text-forest-900 text-sm">{product[key]}</span>
                                     </div>
                                 ))}
                             </div>
                         </div>
 
-                        <div className="flex gap-3">
-                            <Link
-                                to="/contact"
-                                className="flex-1 text-center btn-primary inline-block py-4"
-                            >
-                                Request Quote
-                            </Link>
-                            <a
-                                href="mailto:exports@klaxonfordagric.com"
-                                className="flex-1 text-center btn-outline inline-block py-4"
-                            >
-                                Email Directly
+                        <div className="flex flex-wrap gap-3">
+                            <a href="#quote" className="bg-forest-900 text-white px-7 py-3.5 rounded-full font-semibold hover:bg-forest-800">
+                                Request a Quote
                             </a>
+                            {company.email && (
+                                <a href={`mailto:${company.email}`} className="border border-forest-900 text-forest-900 px-7 py-3.5 rounded-full font-semibold hover:bg-forest-900 hover:text-white">
+                                    Email Us
+                                </a>
+                            )}
                         </div>
-                    </motion.div>
+                    </div>
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-12">
@@ -176,7 +177,7 @@ export default function ProductDetail() {
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">
                             Customer Reviews
                             {product.feedbacks?.length > 0 && (
-                                <span className="ml-2 font-body text-base font-normal text-gray-400">({product.feedbacks.length})</span>
+                                <span className="ml-2 font-body text-base font-normal text-gray-500">({product.feedbacks.length})</span>
                             )}
                         </h2>
 
@@ -187,7 +188,7 @@ export default function ProductDetail() {
                                         <div className="flex items-start justify-between mb-2">
                                             <div>
                                                 <p className="font-body font-semibold text-forest-900">{fb.name}</p>
-                                                <p className="font-mono text-xs text-gray-400">{new Date(fb.createdAt).toLocaleDateString()}</p>
+                                                <p className="font-body text-xs text-gray-500">{new Date(fb.createdAt).toLocaleDateString()}</p>
                                             </div>
                                             <StarRating rating={fb.rating} />
                                         </div>
@@ -198,7 +199,7 @@ export default function ProductDetail() {
                         ) : (
                             <div className="bg-white rounded-xl p-8 border border-gray-100 text-center mb-8">
                                 <Star className="w-8 h-8 text-gray-300 mx-auto mb-3" />
-                                <p className="font-body text-gray-400">No reviews yet. Be the first!</p>
+                                <p className="font-body text-gray-500">No reviews yet. Be the first!</p>
                             </div>
                         )}
 
@@ -207,11 +208,11 @@ export default function ProductDetail() {
                             <div className="bg-white rounded-2xl border border-gray-100 p-6">
                                 <h3 className="font-display font-semibold text-forest-900 text-lg mb-4">Leave a Review</h3>
                                 <form onSubmit={submitFeedback} className="space-y-4">
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className="label">Your Name</label>
+                                            <label className={labelClass}>Your Name</label>
                                             <input
-                                                className="input"
+                                                className={inputClass}
                                                 placeholder="John Smith"
                                                 value={feedbackForm.name}
                                                 onChange={e => setFeedbackForm(p => ({ ...p, name: e.target.value }))}
@@ -219,10 +220,10 @@ export default function ProductDetail() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="label">Email</label>
+                                            <label className={labelClass}>Email</label>
                                             <input
                                                 type="email"
-                                                className="input"
+                                                className={inputClass}
                                                 placeholder="john@company.com"
                                                 value={feedbackForm.email}
                                                 onChange={e => setFeedbackForm(p => ({ ...p, email: e.target.value }))}
@@ -231,7 +232,7 @@ export default function ProductDetail() {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="label">Rating</label>
+                                        <label className={labelClass}>Rating</label>
                                         <div className="flex gap-2">
                                             {[1, 2, 3, 4, 5].map(r => (
                                                 <button
@@ -247,9 +248,9 @@ export default function ProductDetail() {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="label">Comment</label>
+                                        <label className={labelClass}>Comment</label>
                                         <textarea
-                                            className="input resize-none"
+                                            className={inputClass}
                                             rows={3}
                                             placeholder="Share your experience with this product..."
                                             value={feedbackForm.comment}
@@ -257,7 +258,7 @@ export default function ProductDetail() {
                                             required
                                         />
                                     </div>
-                                    <button type="submit" disabled={submitting} className="btn-primary w-full flex items-center justify-center gap-2">
+                                    <button type="submit" disabled={submitting} className="w-full flex items-center justify-center gap-2 bg-forest-900 text-white py-3.5 rounded-full font-semibold hover:bg-forest-800 disabled:opacity-50">
                                         {submitting ? 'Submitting...' : <><Send className="w-4 h-4" /> Submit Review</>}
                                     </button>
                                 </form>
@@ -272,52 +273,48 @@ export default function ProductDetail() {
                     </div>
 
                     {/* Inquiry form */}
-                    <div>
+                    <div id="quote" className="scroll-mt-28">
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">Request a Quote</h2>
                         <div className="bg-white rounded-2xl border border-gray-100 p-6">
                             <form onSubmit={submitInquiry} className="space-y-4">
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="label">Full Name *</label>
-                                        <input className="input" placeholder="John Smith" value={inquiryForm.name}
+                                        <label className={labelClass}>Full Name *</label>
+                                        <input className={inputClass} placeholder="John Smith" value={inquiryForm.name}
                                             onChange={e => setInquiryForm(p => ({ ...p, name: e.target.value }))} required />
                                     </div>
                                     <div>
-                                        <label className="label">Email *</label>
-                                        <input type="email" className="input" placeholder="john@company.com" value={inquiryForm.email}
+                                        <label className={labelClass}>Email *</label>
+                                        <input type="email" className={inputClass} placeholder="john@company.com" value={inquiryForm.email}
                                             onChange={e => setInquiryForm(p => ({ ...p, email: e.target.value }))} required />
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="label">Company</label>
-                                        <input className="input" placeholder="Acme Corp" value={inquiryForm.company}
+                                        <label className={labelClass}>Company</label>
+                                        <input className={inputClass} placeholder="Acme Corp" value={inquiryForm.company}
                                             onChange={e => setInquiryForm(p => ({ ...p, company: e.target.value }))} />
                                     </div>
                                     <div>
-                                        <label className="label">Country *</label>
-                                        <input className="input" placeholder="Germany" value={inquiryForm.country}
+                                        <label className={labelClass}>Country *</label>
+                                        <input className={inputClass} placeholder="Germany" value={inquiryForm.country}
                                             onChange={e => setInquiryForm(p => ({ ...p, country: e.target.value }))} required />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="label">Required Quantity</label>
-                                    <input className="input" placeholder="e.g. 50 MT per month" value={inquiryForm.quantity}
+                                    <label className={labelClass}>Required Quantity</label>
+                                    <input className={inputClass} placeholder="e.g. 50 MT per month" value={inquiryForm.quantity}
                                         onChange={e => setInquiryForm(p => ({ ...p, quantity: e.target.value }))} />
                                 </div>
                                 <div>
-                                    <label className="label">Message *</label>
-                                    <textarea className="input resize-none" rows={4} placeholder="Describe your requirements, delivery terms, certifications needed..."
+                                    <label className={labelClass}>Message *</label>
+                                    <textarea className={inputClass} rows={4} placeholder="Describe your requirements, delivery terms and any documents needed..."
                                         value={inquiryForm.message}
                                         onChange={e => setInquiryForm(p => ({ ...p, message: e.target.value }))} required />
                                 </div>
-                                <button type="submit" disabled={sendingInquiry} className="btn-gold w-full flex items-center justify-center gap-2 py-4">
-                                    {sendingInquiry ? 'Sending...' : <><Send className="w-4 h-4" /> Send Inquiry</>}
+                                <button type="submit" disabled={sendingInquiry} className="w-full flex items-center justify-center gap-2 bg-gold-400 text-forest-950 py-3.5 rounded-full font-semibold hover:bg-gold-500 disabled:opacity-50">
+                                    {sendingInquiry ? 'Sending...' : <><Send className="w-4 h-4" /> Send Enquiry</>}
                                 </button>
-                                <p className="font-body text-xs text-gray-400 text-center">
-                                    <Shield className="w-3 h-3 inline mr-1" />
-                                    Your information is secure and will not be shared with third parties.
-                                </p>
                             </form>
                         </div>
                     </div>
