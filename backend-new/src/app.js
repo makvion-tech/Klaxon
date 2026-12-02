@@ -62,6 +62,7 @@ export function createApp(config, db) {
       const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Image must be 5 MB or smaller.' : 'Could not read the upload.'
       return res.status(400).json({ message: msg })
     }
+    if (err.code === '23505') return res.status(409).json({ message: 'That already exists.' })
     if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid request.' })
     if (err instanceof HttpError) return res.status(err.status).json({ message: err.message, code: err.code })
     console.error(err)

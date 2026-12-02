@@ -5,12 +5,12 @@
 import 'dotenv/config'
 import readline from 'node:readline'
 import bcrypt from 'bcryptjs'
-import { loadConfig } from '../src/config.js'
+import { loadConfig, dbLocation } from '../src/config.js'
 import { openDb } from '../src/db.js'
 import { checkPassword, emailOk } from '../src/util.js'
 
 const config = loadConfig()
-const db = openDb(config.dbPath)
+const db = await openDb(dbLocation(config))
 
 async function main() {
   let { ADMIN_NAME: name, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env
@@ -36,11 +36,11 @@ async function main() {
   name = (name || '').trim(); email = (email || '').trim()
   if (!name) throw new Error('Name is required.')
   if (!emailOk(email)) throw new Error('Enter a valid email address.')
-  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) throw new Error('An account with that email already exists.')
+  if (await db.get('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email])) throw new Error('An account with that email already exists.')
   checkPassword(password)
   const hash = await bcrypt.hash(password, config.bcryptRounds)
-  db.prepare("INSERT INTO users (name, email, password_hash, role, must_change) VALUES (?,?,?,'admin',0)").run(name, email, hash)
+  await db.run("INSERT INTO users (name, email, password_hash, role, must_change) VALUES ($1,$2,$3,'admin',FALSE)", [name, email, hash])
   console.log(`\nAdmin account created for ${email}. You can now sign in at /admin/login.`)
 }
 
-main().catch(e => { console.error(`\n${e.message}`); process.exitCode = 1 })
+main().catch(e => { console.error(`\n${e.message}`); process.exitCode = 1 }).finally(() => db.close())

@@ -25,7 +25,7 @@ export default function Products() {
     form.append('name', p.name); form.append('categoryId', p.category.id)
     ;['description', 'origin', 'grade', 'purity', 'moisture', 'packaging', 'unit'].forEach(k => form.append(k, p[k] || ''))
     form.append('minOrder', p.minOrder || '')
-    form.append('featured', String(!p.featured)); form.append('published', String(p.published))
+    form.append('featured', String(!p.featured)); form.append('published', String(p.published)); form.append('available', String(p.available))
     try { await api.patch(`/admin/products/${p.id}`, form); list.reload() } catch { setNotice('Could not update that product.') }
   }
 
@@ -71,7 +71,8 @@ export default function Products() {
                   <td>{p.origin || '–'}</td>
                   <td>
                     <Badge tone={p.published ? 'green' : 'amber'}>{p.published ? 'Published' : 'Hidden'}</Badge>{' '}
-                    {p.featured && <Badge tone="blue">Featured</Badge>}
+                    {p.featured && <Badge tone="blue">Featured</Badge>}{' '}
+                    {!p.available && <Badge tone="red">Unavailable</Badge>}
                   </td>
                   {canEdit && (
                     <td>

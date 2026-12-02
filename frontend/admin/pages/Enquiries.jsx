@@ -50,7 +50,7 @@ export default function Enquiries() {
             <tbody>
               {data.items.map(e => (
                 <tr key={e.id} style={e.status === 'new' ? { fontWeight: 600 } : undefined}>
-                  <td>{e.name}<small className="adm-muted" style={{ display: 'block', fontWeight: 400 }}>{e.company || e.email}</small></td>
+                  <td>{e.name}<small className="adm-muted" style={{ display: 'block', fontWeight: 400 }}>{[e.company, e.country].filter(Boolean).join(', ') || e.email}</small></td>
                   <td>{e.kind === 'quote' ? 'Quote request' : 'Enquiry'}</td>
                   <td>{e.product || '–'}</td>
                   <td style={{ fontWeight: 400 }}>{formatDate(e.createdAt)}</td>
@@ -74,7 +74,9 @@ export default function Enquiries() {
             <dt>Email</dt><dd><a href={`mailto:${open.email}`}>{open.email}</a></dd>
             {open.phone && <><dt>Phone</dt><dd>{open.phone}</dd></>}
             {open.company && <><dt>Company</dt><dd>{open.company}</dd></>}
+            {open.country && <><dt>Country</dt><dd>{open.country}</dd></>}
             {open.product && <><dt>Product</dt><dd>{open.product}</dd></>}
+            {open.quantity && <><dt>Quantity</dt><dd>{open.quantity}</dd></>}
             <dt>Received</dt><dd>{formatDate(open.createdAt)}</dd>
           </dl>
           <div className="adm-msg">{open.message}</div>

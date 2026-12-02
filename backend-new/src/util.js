@@ -11,13 +11,20 @@ export const slugify = s =>
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'item'
 
 // table is always an internal constant, never user input
-export function uniqueSlug(db, table, base, excludeId = 0) {
+export async function uniqueSlug(db, table, base, excludeId = 0) {
   let slug = base
   let i = 2
-  while (db.prepare(`SELECT 1 FROM ${table} WHERE slug = ? AND id != ?`).get(slug, excludeId)) {
+  while (await db.get(`SELECT 1 FROM ${table} WHERE slug = $1 AND id <> $2`, [slug, excludeId])) {
     slug = `${base}-${i++}`
   }
   return slug
+}
+
+// Turns a URL id into a whole number, or a clean "not found" instead of a database error
+export function intId(v, what = 'item') {
+  const n = Number(v)
+  if (!Number.isInteger(n) || n < 1 || n > 2147483647) throw new HttpError(404, `That ${what} no longer exists.`)
+  return n
 }
 
 export function text(body, field, label, { max = 200, required = false } = {}) {

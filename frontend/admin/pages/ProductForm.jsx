@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../src/utils/api'
 import { useLoad, PageHeader, Alert, Field, Loading, errorText } from '../ui'
 
-const blank = { name: '', categoryId: '', description: '', origin: '', grade: '', purity: '', moisture: '', minOrder: '', packaging: '', unit: '', featured: false, published: true }
+const blank = { name: '', categoryId: '', description: '', origin: '', grade: '', purity: '', moisture: '', minOrder: '', packaging: '', unit: '', featured: false, published: true, available: true }
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -26,7 +26,7 @@ export default function ProductForm() {
     setForm({
       name: p.name, categoryId: String(p.category.id), description: p.description, origin: p.origin, grade: p.grade,
       purity: p.purity, moisture: p.moisture, minOrder: p.minOrder, packaging: p.packaging, unit: p.unit,
-      featured: p.featured, published: p.published,
+      featured: p.featured, published: p.published, available: p.available,
     })
     setExistingImage(p.image)
   }, [product.data])
@@ -113,6 +113,7 @@ export default function ProductForm() {
         </Field>
 
         <label className="adm-check"><input type="checkbox" checked={form.published} onChange={set('published')} /> Show on the website</label>
+        <label className="adm-check"><input type="checkbox" checked={form.available} onChange={set('available')} /> In stock (untick to show “Unavailable” on the website)</label>
         <label className="adm-check"><input type="checkbox" checked={form.featured} onChange={set('featured')} /> Feature on the home page</label>
 
         <div className="adm-actions" style={{ marginTop: 16 }}>

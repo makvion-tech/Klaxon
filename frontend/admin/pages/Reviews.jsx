@@ -38,11 +38,12 @@ export default function Reviews() {
       ) : data && (
         <div className="adm-tablewrap">
           <table>
-            <thead><tr><th>Reviewer</th><th>Rating</th><th>Review</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+            <thead><tr><th>Reviewer</th><th>Product</th><th>Rating</th><th>Review</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
               {data.items.map(v => (
                 <tr key={v.id}>
                   <td>{v.name}<small className="adm-muted" style={{ display: 'block' }}>{[v.company, v.country].filter(Boolean).join(', ') || formatDate(v.createdAt)}</small></td>
+                  <td>{v.product || '–'}</td>
                   <td><span className="adm-stars" aria-label={`${v.rating} out of 5`}>{stars(v.rating)}</span></td>
                   <td style={{ maxWidth: 420 }}>{v.comment}</td>
                   <td><Badge tone={tone[v.status]}>{labels[v.status]}</Badge></td>

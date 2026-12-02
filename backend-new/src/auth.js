@@ -4,16 +4,15 @@ import { HttpError } from './util.js'
 const sha = t => crypto.createHash('sha256').update(t).digest('hex')
 export const COOKIE = 'sid'
 
-export function createSession(db, userId, hours) {
+export async function createSession(db, userId, hours) {
   const token = crypto.randomBytes(32).toString('hex')
-  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?,?,?)')
-    .run(sha(token), userId, Date.now() + hours * 3600_000)
+  await db.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(hours => $3))', [sha(token), userId, hours])
   return token
 }
 
-export const destroySession = (db, token) => db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha(token))
+export const destroySession = (db, token) => db.run('DELETE FROM sessions WHERE token_hash = $1', [sha(token)])
 export const destroyUserSessions = (db, userId, exceptToken) =>
-  db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, exceptToken ? sha(exceptToken) : '')
+  db.run('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, exceptToken ? sha(exceptToken) : ''])
 
 export const cookieOptions = (config, maxAge) => ({
   httpOnly: true,
@@ -24,16 +23,18 @@ export const cookieOptions = (config, maxAge) => ({
 })
 
 // Reads the session cookie and attaches req.user when it is valid.
-export const loadUser = db => (req, _res, next) => {
-  const token = req.cookies?.[COOKIE]
-  if (token && typeof token === 'string') {
-    const row = db.prepare(`
-      SELECT u.id, u.name, u.email, u.role, u.must_change
-      FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1`).get(sha(token), Date.now())
-    if (row) { req.user = row; req.sessionToken = token }
-  }
-  next()
+export const loadUser = db => async (req, _res, next) => {
+  try {
+    const token = req.cookies?.[COOKIE]
+    if (token && typeof token === 'string') {
+      const row = await db.get(`
+        SELECT u.id, u.name, u.email, u.role, u.must_change
+        FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active`, [sha(token)])
+      if (row) { req.user = row; req.sessionToken = token }
+    }
+    next()
+  } catch (e) { next(e) }
 }
 
 export function requireAuth(req, _res, next) {

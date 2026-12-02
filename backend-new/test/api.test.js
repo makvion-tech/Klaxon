@@ -17,10 +17,11 @@ const H = { 'X-Requested-With': 'XMLHttpRequest' }
 // 1x1 PNG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
-function addUser(email, role = 'admin', extra = {}) {
-  const info = db.prepare('INSERT INTO users (name, email, password_hash, role, must_change, active) VALUES (?,?,?,?,?,?)')
-    .run(email.split('@')[0], email, bcrypt.hashSync(PW, 4), role, extra.mustChange ? 1 : 0, extra.active === false ? 0 : 1)
-  return info.lastInsertRowid
+async function addUser(email, role = 'admin', extra = {}) {
+  const row = await db.get(
+    'INSERT INTO users (name, email, password_hash, role, must_change, active) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+    [email.split('@')[0], email, bcrypt.hashSync(PW, 4), role, !!extra.mustChange, extra.active !== false])
+  return row.id
 }
 async function login(email, password = PW) {
   const agent = request.agent(app)
@@ -29,15 +30,26 @@ async function login(email, password = PW) {
 }
 const as = (agent, method, url) => agent[method](url).set(H)
 
-before(() => {
-  db = openDb(':memory:')
+before(async () => {
+  // Set TEST_DATABASE_URL to run these tests against a real PostgreSQL server (it is wiped first)
+  const url = process.env.TEST_DATABASE_URL
+  if (url) {
+    const { default: pg } = await import('pg')
+    const pool = new pg.Pool({ connectionString: url })
+    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')
+    await pool.end()
+  }
+  db = await openDb(url || ':memory:')
   app = createApp(config, db)
-  addUser('boss@x.com', 'admin')
-  addUser('second@x.com', 'admin')
-  addUser('ed@x.com', 'editor')
-  addUser('sup@x.com', 'support')
+  await addUser('boss@x.com', 'admin')
+  await addUser('second@x.com', 'admin')
+  await addUser('ed@x.com', 'editor')
+  await addUser('sup@x.com', 'support')
 })
-after(() => fs.rmSync(uploadDir, { recursive: true, force: true }))
+after(async () => {
+  await db.close()
+  fs.rmSync(uploadDir, { recursive: true, force: true })
+})
 
 test('login: wrong password and unknown email give the same message', async () => {
   const a = await login('boss@x.com', 'wrong-password1')
@@ -57,7 +69,7 @@ test('login: sets an HTTP-only cookie and never returns the password hash', asyn
 })
 
 test('login: deactivated accounts cannot sign in', async () => {
-  addUser('off@x.com', 'editor', { active: false })
+  await addUser('off@x.com', 'editor', { active: false })
   assert.equal((await login('off@x.com')).res.status, 401)
 })
 
@@ -116,14 +128,14 @@ test('categories and products: create, list, edit, delete with an image', async 
 
 test('uploads: rejects a non-image disguised as a PNG, and oversize files', async () => {
   const { agent } = await login('ed@x.com')
-  const cat = db.prepare('SELECT id FROM categories LIMIT 1').get()
+  const cat = await db.get('SELECT id FROM categories LIMIT 1')
   const fake = await as(agent, 'post', '/api/admin/products').field('name', 'Fake').field('categoryId', cat.id)
     .attach('image', Buffer.from('<script>alert(1)</script>'), { filename: 'x.png', contentType: 'image/png' })
   assert.equal(fake.status, 400)
   const big = await as(agent, 'post', '/api/admin/products').field('name', 'Big').field('categoryId', cat.id)
     .attach('image', Buffer.alloc(6 * 1024 * 1024), { filename: 'x.png', contentType: 'image/png' })
   assert.equal(big.status, 400)
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM products WHERE name IN ('Fake','Big')").get().n, 0)
+  assert.equal((await db.get("SELECT COUNT(*)::int AS n FROM products WHERE name IN ('Fake','Big')")).n, 0)
 })
 
 test('roles: editor cannot read inbox or team; support cannot edit products', async () => {
@@ -138,7 +150,7 @@ test('roles: editor cannot read inbox or team; support cannot edit products', as
 })
 
 test('public site: only published products; forms land in the inbox; reviews wait for approval', async () => {
-  const cat = db.prepare('SELECT id FROM categories LIMIT 1').get()
+  const cat = await db.get('SELECT id FROM categories LIMIT 1')
   const { agent } = await login('ed@x.com')
   await as(agent, 'post', '/api/admin/products').field('name', 'Visible Cocoa').field('categoryId', cat.id)
   await as(agent, 'post', '/api/admin/products').field('name', 'Hidden Draft').field('categoryId', cat.id).field('published', 'false')
@@ -152,7 +164,7 @@ test('public site: only published products; forms land in the inbox; reviews wai
   assert.equal((await request(app).post('/api/enquiries').send({ name: 'Ada', email: 'ada@buyer.com', message: 'Price for 20ft?', kind: 'quote' })).status, 201)
   assert.equal((await request(app).post('/api/enquiries').send({ name: 'Bot', email: 'b@b.com', message: 'spam', website: 'http://spam' })).status, 201)
   assert.equal((await request(app).post('/api/enquiries').send({ name: 'Bad', email: 'nope', message: 'x' })).status, 400)
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM enquiries').get().n, 1) // bot dropped
+  assert.equal((await db.get('SELECT COUNT(*)::int AS n FROM enquiries')).n, 1) // bot dropped
 
   assert.equal((await request(app).post('/api/reviews').send({ name: 'Ada', rating: 5, comment: 'Great' })).status, 201)
   assert.equal((await request(app).post('/api/reviews').send({ name: 'Ada', rating: 9, comment: 'Great' })).status, 400)
@@ -172,7 +184,7 @@ test('public site: only published products; forms land in the inbox; reviews wai
 
 test('website compatibility: shapes, product reviews, quote form and old route names', async () => {
   const { agent } = await login('ed@x.com')
-  const cat = db.prepare('SELECT id FROM categories LIMIT 1').get()
+  const cat = await db.get('SELECT id FROM categories LIMIT 1')
   const made = await as(agent, 'post', '/api/admin/products').field('name', 'Compat Ginger').field('categoryId', cat.id).field('featured', 'true')
     .attach('image', PNG, { filename: 'a.png', contentType: 'image/png' })
   const prod = made.body.product
@@ -213,23 +225,6 @@ test('website compatibility: shapes, product reviews, quote form and old route n
   assert.equal(plain.kind, 'enquiry')
 })
 
-test('upgrade: an older database gains the new columns without losing data', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'old-'))
-  const file = path.join(dir, 'old.db')
-  const Database = (await import('better-sqlite3')).default
-  const old = new Database(file)
-  old.exec("CREATE TABLE enquiries (id INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'enquiry', name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', product TEXT NOT NULL DEFAULT '', message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now')));" +
-    "CREATE TABLE reviews (id INTEGER PRIMARY KEY, name TEXT NOT NULL, company TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', rating INTEGER NOT NULL, comment TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT (datetime('now')));" +
-    "INSERT INTO enquiries (name,email,message) VALUES ('Old','o@o.com','kept');")
-  old.close()
-  const upgraded = openDb(file)
-  assert.equal(upgraded.prepare('SELECT message FROM enquiries').get().message, 'kept')
-  assert.ok(upgraded.prepare('PRAGMA table_info(reviews)').all().some(c => c.name === 'product_id'))
-  assert.ok(upgraded.prepare('PRAGMA table_info(enquiries)').all().some(c => c.name === 'quantity'))
-  upgraded.close()
-  fs.rmSync(dir, { recursive: true, force: true })
-})
-
 test('SQL-looking search text is treated as plain text', async () => {
   const { agent } = await login('ed@x.com')
   const res = await as(agent, 'get', "/api/admin/products?search=' OR 1=1 --")
@@ -260,7 +255,7 @@ test('team: admin creates a person, who must set a new password before doing any
 
 test('team: promote to admin, demote, and changes apply immediately', async () => {
   const { agent } = await login('boss@x.com')
-  const id = addUser('promo@x.com', 'editor')
+  const id = await addUser('promo@x.com', 'editor')
   const promo = (await login('promo@x.com')).agent
   assert.equal((await as(promo, 'get', '/api/admin/users')).status, 403)
   assert.equal((await as(agent, 'patch', `/api/admin/users/${id}`).send({ role: 'admin' })).body.user.role, 'admin')
@@ -271,7 +266,7 @@ test('team: promote to admin, demote, and changes apply immediately', async () =
 
 test('team: deactivating or removing someone signs them out at once', async () => {
   const { agent } = await login('boss@x.com')
-  const id = addUser('gone@x.com', 'editor')
+  const id = await addUser('gone@x.com', 'editor')
   const gone = (await login('gone@x.com')).agent
   assert.equal((await as(gone, 'get', '/api/auth/me')).status, 200)
   await as(agent, 'patch', `/api/admin/users/${id}`).send({ active: false })
@@ -291,7 +286,7 @@ test('team: admins cannot remove, demote or deactivate themselves', async () => 
 
 test('team: reset password forces a change and signs the person out', async () => {
   const { agent } = await login('boss@x.com')
-  const id = addUser('reset@x.com', 'editor')
+  const id = await addUser('reset@x.com', 'editor')
   const victim = (await login('reset@x.com')).agent
   assert.equal((await as(agent, 'post', `/api/admin/users/${id}/reset-password`).send({ password: 'weak' })).status, 400)
   assert.equal((await as(agent, 'post', `/api/admin/users/${id}/reset-password`).send({ password: 'ResetPass12345' })).status, 200)
@@ -300,7 +295,7 @@ test('team: reset password forces a change and signs the person out', async () =
 })
 
 test('team: two admins removing each other at the same moment leaves exactly one admin', async () => {
-  db.prepare("DELETE FROM users WHERE email NOT IN ('boss@x.com','second@x.com')").run()
+  await db.run("DELETE FROM users WHERE email NOT IN ('boss@x.com','second@x.com')")
   const a = await login('boss@x.com')
   const b = await login('second@x.com')
   const [r1, r2] = await Promise.all([
@@ -309,11 +304,11 @@ test('team: two admins removing each other at the same moment leaves exactly one
   ])
   const codes = [r1.status, r2.status].sort()
   assert.ok(codes[0] === 200 && codes[1] >= 400, `got ${codes}`)
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE role='admin' AND active=1").get().n, 1)
+  assert.equal((await db.get("SELECT COUNT(*)::int AS n FROM users WHERE role='admin' AND active")).n, 1)
 })
 
 test('stats: dashboard numbers hide inbox data from editors', async () => {
-  addUser('ed2@x.com', 'editor')
+  await addUser('ed2@x.com', 'editor')
   const ed = (await login('ed2@x.com')).agent
   const res = await as(ed, 'get', '/api/admin/stats')
   assert.equal(res.status, 200)

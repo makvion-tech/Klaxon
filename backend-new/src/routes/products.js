@@ -1,32 +1,32 @@
 import { Router } from 'express'
 import { requireRole } from '../auth.js'
 import { imageUpload } from '../upload.js'
-import { HttpError, text, toBool, slugify, uniqueSlug, pageParams, likeTerm } from '../util.js'
+import { HttpError, text, toBool, slugify, uniqueSlug, pageParams, likeTerm, intId } from '../util.js'
 
 export const productDto = p => ({
   id: p.id, slug: p.slug, name: p.name,
   category: { id: p.category_id, name: p.category_name, slug: p.category_slug },
   description: p.description, origin: p.origin, grade: p.grade, purity: p.purity, moisture: p.moisture,
   minOrder: p.min_order, packaging: p.packaging, unit: p.unit,
-  image: p.image_url, featured: !!p.featured, published: !!p.published,
+  image: p.image_url, featured: !!p.featured, published: !!p.published, available: !!p.available,
   createdAt: p.created_at, updatedAt: p.updated_at,
 })
 
-export const PRODUCT_SELECT = `SELECT p.*, c.name category_name, c.slug category_slug
+export const PRODUCT_SELECT = `SELECT p.*, c.name AS category_name, c.slug AS category_slug
   FROM products p JOIN categories c ON c.id = p.category_id`
 
 export default function productRoutes({ db, images }) {
   const r = Router()
   const canEdit = requireRole('admin', 'editor')
-  const get = id => {
-    const p = db.prepare(`${PRODUCT_SELECT} WHERE p.id = ?`).get(Number(id))
+  const get = async id => {
+    const p = await db.get(`${PRODUCT_SELECT} WHERE p.id = $1`, [id])
     if (!p) throw new HttpError(404, 'That product no longer exists.')
     return p
   }
 
-  function fields(body) {
+  async function fields(body) {
     const categoryId = Number(body.categoryId)
-    if (!Number.isInteger(categoryId) || !db.prepare('SELECT 1 FROM categories WHERE id = ?').get(categoryId)) {
+    if (!Number.isInteger(categoryId) || categoryId < 1 || categoryId > 2147483647 || !(await db.get('SELECT 1 FROM categories WHERE id = $1', [categoryId]))) {
       throw new HttpError(400, 'Choose a category.')
     }
     return {
@@ -40,38 +40,46 @@ export default function productRoutes({ db, images }) {
       min_order: text(body, 'minOrder', 'Minimum order', { max: 100 }),
       packaging: text(body, 'packaging', 'Packaging', { max: 200 }),
       unit: text(body, 'unit', 'Unit', { max: 50 }),
-      featured: toBool(body.featured) ? 1 : 0,
-      published: body.published === undefined ? 1 : toBool(body.published) ? 1 : 0,
+      featured: toBool(body.featured),
+      published: body.published === undefined ? true : toBool(body.published),
+      available: body.available === undefined ? true : toBool(body.available),
     }
   }
 
-  r.get('/', (req, res) => {
+  r.get('/', async (req, res) => {
     const { page, limit, offset } = pageParams(req.query)
     const where = []
     const args = []
-    if (req.query.search) { where.push("(p.name LIKE ? ESCAPE '\\' OR p.origin LIKE ? ESCAPE '\\')"); args.push(likeTerm(req.query.search), likeTerm(req.query.search)) }
-    if (req.query.category) { where.push('p.category_id = ?'); args.push(Number(req.query.category)) }
-    if (req.query.featured === '1') where.push('p.featured = 1')
-    if (req.query.status === 'draft') where.push('p.published = 0')
+    const arg = v => { args.push(v); return `$${args.length}` }
+    if (req.query.search) {
+      const t = arg(likeTerm(req.query.search))
+      where.push(`(p.name ILIKE ${t} ESCAPE '\\' OR p.origin ILIKE ${t} ESCAPE '\\')`)
+    }
+    if (req.query.category) {
+      const c = Number(req.query.category)
+      if (Number.isInteger(c) && c > 0 && c <= 2147483647) where.push(`p.category_id = ${arg(c)}`)
+    }
+    if (req.query.featured === '1') where.push('p.featured')
+    if (req.query.status === 'draft') where.push('NOT p.published')
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
-    const total = db.prepare(`SELECT COUNT(*) n FROM products p ${clause}`).get(...args).n
-    const rows = db.prepare(`${PRODUCT_SELECT} ${clause} ORDER BY p.updated_at DESC, p.id DESC LIMIT ? OFFSET ?`).all(...args, limit, offset)
+    const total = (await db.get(`SELECT COUNT(*)::int AS n FROM products p ${clause}`, args)).n
+    const rows = await db.all(`${PRODUCT_SELECT} ${clause} ORDER BY p.updated_at DESC, p.id DESC LIMIT ${arg(limit)} OFFSET ${arg(offset)}`, args)
     res.json({ products: rows.map(productDto), total, page, pages: Math.max(1, Math.ceil(total / limit)) })
   })
 
-  r.get('/:id', (req, res) => res.json({ product: productDto(get(req.params.id)) }))
+  r.get('/:id', async (req, res) => res.json({ product: productDto(await get(intId(req.params.id))) }))
 
   r.post('/', canEdit, imageUpload, async (req, res) => {
-    const f = fields(req.body)
+    const f = await fields(req.body)
     let img = { url: '', id: '' }
     if (req.file) img = await images.save(req.file)
     try {
-      const slug = uniqueSlug(db, 'products', slugify(f.name))
-      const info = db.prepare(`INSERT INTO products
-        (slug, name, category_id, description, origin, grade, purity, moisture, min_order, packaging, unit, image_url, image_id, featured, published)
-        VALUES (@slug,@name,@category_id,@description,@origin,@grade,@purity,@moisture,@min_order,@packaging,@unit,@image_url,@image_id,@featured,@published)`)
-        .run({ ...f, slug, image_url: img.url, image_id: img.id })
-      res.status(201).json({ product: productDto(get(info.lastInsertRowid)) })
+      const slug = await uniqueSlug(db, 'products', slugify(f.name))
+      const row = await db.get(`INSERT INTO products
+        (slug, name, category_id, description, origin, grade, purity, moisture, min_order, packaging, unit, image_url, image_id, featured, published, available)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+      [slug, f.name, f.category_id, f.description, f.origin, f.grade, f.purity, f.moisture, f.min_order, f.packaging, f.unit, img.url, img.id, f.featured, f.published, f.available])
+      res.status(201).json({ product: productDto(await get(row.id)) })
     } catch (e) {
       await images.remove(img.id)
       throw e
@@ -79,8 +87,8 @@ export default function productRoutes({ db, images }) {
   })
 
   r.patch('/:id', canEdit, imageUpload, async (req, res) => {
-    const current = get(req.params.id)
-    const f = fields(req.body)
+    const current = await get(intId(req.params.id))
+    const f = await fields(req.body)
     let { image_url, image_id } = current
     let newImg = null
     if (req.file) {
@@ -90,21 +98,21 @@ export default function productRoutes({ db, images }) {
       image_url = ''; image_id = ''
     }
     try {
-      db.prepare(`UPDATE products SET name=@name, category_id=@category_id, description=@description, origin=@origin,
-        grade=@grade, purity=@purity, moisture=@moisture, min_order=@min_order, packaging=@packaging, unit=@unit,
-        image_url=@image_url, image_id=@image_id, featured=@featured, published=@published, updated_at=datetime('now')
-        WHERE id=@id`).run({ ...f, image_url, image_id, id: current.id })
+      await db.run(`UPDATE products SET name=$1, category_id=$2, description=$3, origin=$4, grade=$5, purity=$6, moisture=$7,
+        min_order=$8, packaging=$9, unit=$10, image_url=$11, image_id=$12, featured=$13, published=$14, available=$15, updated_at=now()
+        WHERE id=$16`,
+      [f.name, f.category_id, f.description, f.origin, f.grade, f.purity, f.moisture, f.min_order, f.packaging, f.unit, image_url, image_id, f.featured, f.published, f.available, current.id])
     } catch (e) {
       if (newImg) await images.remove(newImg.id)
       throw e
     }
     if (current.image_id && current.image_id !== image_id) await images.remove(current.image_id)
-    res.json({ product: productDto(get(current.id)) })
+    res.json({ product: productDto(await get(current.id)) })
   })
 
   r.delete('/:id', canEdit, async (req, res) => {
-    const p = get(req.params.id)
-    db.prepare('DELETE FROM products WHERE id = ?').run(p.id)
+    const p = await get(intId(req.params.id))
+    await db.run('DELETE FROM products WHERE id = $1', [p.id])
     await images.remove(p.image_id)
     res.json({ ok: true })
   })
