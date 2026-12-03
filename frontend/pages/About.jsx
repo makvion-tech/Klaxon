@@ -4,16 +4,9 @@ import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
 import PageHero from '../components/ui/PageHero'
 import { company } from '../components/company'
+import { mission, vision, coreValues, team, productRange } from '../components/content'
 
-const products = [
-    { name: 'Sesame Seed', variants: 'White, Brown, Black' },
-    { name: 'Shea Butter', variants: 'Unrefined, Refined' },
-    { name: 'Cocoa Products', variants: 'Beans, Powder, Butter' },
-    { name: 'Cashew', variants: 'Raw Cashew Nuts (RCN), Processed' },
-    { name: 'Hibiscus', variants: 'Dried Petals' },
-    { name: 'Cassava', variants: 'Chips, Flour' },
-    { name: 'Turmeric', variants: 'Dried Root, Powder' },
-]
+const initials = name => name.split(' ').map(w => w[0]).slice(0, 2).join('')
 
 export default function About() {
     return (
@@ -22,7 +15,7 @@ export default function About() {
             <PageHero
                 label="About Us"
                 title={`About ${company.name}`}
-                text="An agricultural commodities business based in Aba, Abia State."
+                text="A Nigerian agro-commodity sourcing, supply and export company."
             />
 
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid lg:grid-cols-5 gap-10 items-start">
@@ -30,12 +23,21 @@ export default function About() {
                     <h2 className="font-display text-3xl font-bold text-forest-900 mb-5">Who We Are</h2>
                     <div className="space-y-4 font-body text-gray-600 text-lg leading-relaxed">
                         <p>
-                            {company.legalName} was founded in February 2020 and is based in Aba,
-                            Abia State, Nigeria.
+                            {company.legalName} connects agricultural producers, processors and international buyers.
+                            We source and supply agricultural raw materials and processed natural ingredients to
+                            companies in the food, pharmaceutical, cosmetics and manufacturing industries.
                         </p>
                         <p>
-                            We deal in agricultural commodities for export. Our range includes sesame
-                            seed, shea butter, cocoa products, cashew, hibiscus, cassava and turmeric.
+                            Our work covers product sourcing, supplier coordination, procurement, quality assurance,
+                            product specifications, packaging, export documentation and international shipping arrangements.
+                        </p>
+                        <p>
+                            We were established in February 2020 to build a business around commodity sourcing, supply and
+                            international trade, and have since focused on agricultural commodities and natural ingredients.
+                        </p>
+                        <p>
+                            We are developing buyer relationships across Europe, Asia and other international markets,
+                            including Germany, Poland and China.
                         </p>
                     </div>
                 </div>
@@ -59,10 +61,61 @@ export default function About() {
             </section>
 
             <section className="bg-ivory-100 py-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10">
+                    <div className="border-t-2 border-forest-900 pt-6">
+                        <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Our Mission</h2>
+                        <p className="font-body text-gray-700 leading-relaxed">{mission}</p>
+                    </div>
+                    <div className="border-t-2 border-forest-900 pt-6">
+                        <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Our Vision</h2>
+                        <p className="font-body text-gray-700 leading-relaxed">{vision}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 className="font-display text-3xl font-bold text-forest-900 mb-8">Our Core Values</h2>
+                    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 font-body text-gray-700">
+                        {coreValues.map(v => (
+                            <li key={v} className="border-l-4 border-gold-400 pl-4 py-1">{v}</li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
+            <section id="team" className="bg-ivory-100 py-16 scroll-mt-24">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 className="font-display text-3xl font-bold text-forest-900 mb-10">Our Team</h2>
+                    <ul className="grid md:grid-cols-3 gap-10">
+                        {team.map(m => (
+                            <li key={m.name}>
+                                {m.photo ? (
+                                    <img src={m.photo} alt={m.name} className="w-full aspect-[4/5] object-cover rounded-2xl mb-5" />
+                                ) : (
+                                    // Placeholder until the real photograph is supplied
+                                    <div
+                                        role="img"
+                                        aria-label={`Photograph of ${m.name} to be added`}
+                                        className="w-full aspect-[4/5] rounded-2xl mb-5 bg-forest-900 flex items-center justify-center font-display text-5xl font-bold text-gold-400"
+                                    >
+                                        {initials(m.name)}
+                                    </div>
+                                )}
+                                <h3 className="font-display text-xl font-bold text-forest-900">{m.name}</h3>
+                                <p className="font-body text-sm font-semibold text-gold-600 mb-3">{m.role}</p>
+                                <p className="font-body text-gray-600 text-sm leading-relaxed">{m.bio}</p>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
+            <section className="py-16">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="font-display text-3xl font-bold text-forest-900 mb-8">Our Product Range</h2>
-                    <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
-                        {products.map(p => (
+                    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
+                        {productRange.map(p => (
                             <li key={p.name} className="border-t-2 border-forest-900 pt-4">
                                 <h3 className="font-display font-semibold text-lg text-forest-900 mb-1">{p.name}</h3>
                                 <p className="font-body text-sm text-gray-600">{p.variants}</p>

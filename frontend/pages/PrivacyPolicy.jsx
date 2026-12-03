@@ -4,18 +4,20 @@ import Footer from '../components/layouts/Footer'
 import PageHero from '../components/ui/PageHero'
 import { company } from '../components/company'
 
-// REQUIRED BEFORE PUBLISHING: fill in all of these with the company's real practice.
+// REQUIRED BEFORE PUBLISHING: fill these in with the company's real practice.
 // Empty sections are hidden, so the policy is incomplete until they are filled.
 const details = {
     lastUpdated: '', // date you publish, e.g. '1 December 2026'
     lawfulBasis: '', // legal ground for each use of data
-    recipients: '', // who receives data: staff, hosting, database, email providers; any transfer abroad
+    recipients: '', // hosting, database and email providers, and any transfer abroad (from the developer)
     retention: '', // how long enquiries and reviews are kept
     cookies: '', // cookies, analytics or browser storage used, including admin login
+    ndpc: '', // NDPC registration and any Data Protection Officer. Leave empty until confirmed.
+    privacyContact: '', // dedicated privacy address, once approved. Falls back to the main contact details.
 }
 
 export default function PrivacyPolicy() {
-    const contact = [company.email, company.phone].filter(Boolean).join(' or ')
+    const contact = [details.privacyContact || company.email, company.phone].filter(Boolean).join(' or ')
 
     const sections = [
         {
@@ -26,17 +28,23 @@ export default function PrivacyPolicy() {
             title: 'Information We Collect',
             body: 'We collect the information you enter in our forms:',
             list: [
-                'Contact form: name, email address, company (optional) and message.',
-                'Product quote form: name, email address, company (optional), country, quantity (optional), message and the product you are asking about.',
+                'Enquiry and quote forms: name, company (optional), country, business email, WhatsApp or telephone number (optional), product of interest, quantity, specifications, destination port, preferred Incoterm, comments, and any specification or RFQ file you attach.',
                 'Review form: name, email address, rating, comment and the product reviewed.',
             ],
         },
         {
             title: 'How We Use It',
-            body: 'We use enquiry details to respond to you and to handle your request. We use review details to check and publish reviews. An approved review is shown on the product page with your name, rating, comment and date.',
+            body: 'We use enquiry details to respond to you and to handle your request, including preparing quotations. We use review details to check and publish reviews. An approved review is shown on the product page with your name, rating, comment and date.',
         },
         { title: 'Lawful Basis', body: details.lawfulBasis },
-        { title: 'Who Receives Your Information', body: details.recipients },
+        {
+            title: 'Marketing',
+            body: 'Sending an enquiry does not subscribe you to marketing. We send marketing updates only if you tick the separate optional box on the form, and you can withdraw that consent at any time by contacting us.',
+        },
+        {
+            title: 'Who Receives Your Information',
+            body: `Only authorised staff responsible for customer relations, business development and website administration can see your enquiry. Where needed to carry out a transaction, relevant information may be shared with freight forwarders, shipping companies, inspection providers, customs agents and other service providers. We share only what the service needs. ${details.recipients}`.trim(),
+        },
         { title: 'How Long We Keep It', body: details.retention },
         { title: 'Cookies and Browser Storage', body: details.cookies },
         {
@@ -51,6 +59,7 @@ export default function PrivacyPolicy() {
                 'Complain to the Nigeria Data Protection Commission.',
             ],
         },
+        { title: 'Data Protection Registration', body: details.ndpc },
     ].filter(s => s.body)
 
     return (
@@ -80,7 +89,7 @@ export default function PrivacyPolicy() {
                 <section>
                     <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Contact Us About Privacy</h2>
                     <p>
-                        To make a request, use our{' '}
+                        To make a request, including a deletion request, use our{' '}
                         <Link to="/contact" className="text-forest-900 underline">contact form</Link>
                         {contact && `, contact us on ${contact},`} or write to us at {company.address}.
                     </p>
