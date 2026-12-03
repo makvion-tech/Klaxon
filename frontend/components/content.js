@@ -59,7 +59,7 @@ export const team = [
         bio: 'Responsible for commodity sourcing, supplier relationships, procurement planning and supply coordination. Works with farmers, aggregators and processing partners so that procurement matches buyer specifications, quality requirements and agreed commercial terms.',
     },
     {
-        name: 'Michaela Land',
+        name: 'Michaela Lang',
         role: 'Market Manager',
         photo: null,
         bio: 'Responsible for market development, international customer engagement and commercial relationship management. Coordinates market opportunities, buyer enquiries and communication between international customers and the sourcing and supply operations.',
