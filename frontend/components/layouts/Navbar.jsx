@@ -8,6 +8,7 @@ const navLinks = [
     { to: '/about', label: 'About Us' },
     { to: '/products', label: 'Products' },
     { to: '/how-we-export', label: 'How We Export' },
+    { to: '/quality-assurance', label: 'Quality' },
     { to: '/contact', label: 'Contact Us' },
 ]
 

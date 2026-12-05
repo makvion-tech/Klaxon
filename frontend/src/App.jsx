@@ -7,6 +7,8 @@ import AdminLogin from '../pages/Adminlogin'
 import AdminApp from '../admin/AdminApp'
 import About from '../pages/About'
 import HowWeExport from '../pages/HowWeExport'
+import QualityAssurance from '../pages/QualityAssurance'
+import IndustriesWeServe from '../pages/IndustriesWeServe'
 import PrivacyPolicy from '../pages/PrivacyPolicy'
 
 export default function App() {
@@ -15,6 +17,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<About />} />
       <Route path="/how-we-export" element={<HowWeExport />} />
+      <Route path="/quality-assurance" element={<QualityAssurance />} />
+      <Route path="/industries" element={<IndustriesWeServe />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/products" element={<Products />} />
       <Route path="/products/:slug" element={<ProductDetail />} />
