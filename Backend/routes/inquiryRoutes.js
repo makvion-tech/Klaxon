@@ -1,13 +1,3 @@
-const express = require('express');
-const router = express.Router();
-const { createInquiry, getAllInquiries, updateInquiryStatus } = require('../controller/inquiryController');
-const { protect } = require('../middleware/Authmiddleware');
-
-router.post('/', createInquiry);
-router.get('/', protect, getAllInquiries);
-router.patch('/:id/status', protect, updateInquiryStatus);
-
-module.exports = router;// Replace your existing inquiry routes file with this (keep your file's name)
 const path = require('path');
 const express = require('express');
 const multer = require('multer');
