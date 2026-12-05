@@ -1,12 +1,51 @@
+// Save as: controller/inquiryController.js (backend)
 const prisma = require('../prisma');
+const { sendInquiryEmail } = require('../utils/mailer');
+
+// Only these fields can be set by a visitor
+const allowed = [
+    'name', 'company', 'country', 'email', 'phone', 'product', 'productId',
+    'quantity', 'specifications', 'port', 'incoterm', 'message',
+];
 
 const createInquiry = async (req, res, next) => {
     try {
-        const inquiry = await prisma.inquiry.create({ data: req.body });
+        const body = req.body || {};
+        const data = {};
+        for (const key of allowed) {
+            if (typeof body[key] === 'string') data[key] = body[key].trim();
+        }
+        data.marketingConsent = String(body.marketingConsent) === 'true';
+
+        const missing = ['name', 'email', 'country', 'product'].filter(key => !data[key]);
+        if (missing.length) {
+            return res.status(400).json({ message: `Please fill in: ${missing.join(', ')}.` });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
+
+        const inquiry = await prisma.inquiry.create({ data });
+        console.log('Inquiry saved:', inquiry.id);
+
+        let emailed = true;
+        try {
+            await sendInquiryEmail(data, req.file);
+        } catch (mailErr) {
+            emailed = false;
+            console.error('Inquiry saved, but email failed:', inquiry.id, mailErr.message);
+        }
+
+        // Attachments are only emailed, not stored, so a failed email loses the file
+        if (req.file && !emailed) {
+            return res.status(502).json({
+                message: 'We saved your enquiry, but your attachment did not go through. Please send it to us on WhatsApp.',
+            });
+        }
+
         res.status(201).json({
             success: true,
             message: 'Your inquiry has been received. Our export team will contact you within 24 hours.',
-            data: inquiry,
         });
     } catch (err) {
         next(err);
