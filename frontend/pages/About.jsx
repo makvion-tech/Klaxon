@@ -111,7 +111,26 @@ export default function About() {
                 </div>
             </section>
 
+            {/* NEW: registered company */}
             <section className="py-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 items-center">
+                    <div>
+                        <h2 className="font-display text-3xl font-bold text-forest-900 mb-4">Registered Company</h2>
+                        <p className="font-body text-gray-600 leading-relaxed">
+                            {company.legalName} is registered with the Corporate Affairs Commission of Nigeria
+                            (RC 1662390) and was incorporated on 26 February 2020.
+                        </p>
+                    </div>
+                    <img
+                        src="/images/documents/cac-certificate.jpg"
+                        alt="Certificate of Incorporation, Klaxon Ford Resources Limited, RC 1662390"
+                        loading="lazy"
+                        className="w-full max-w-sm mx-auto rounded-2xl border border-gray-200 shadow-sm"
+                    />
+                </div>
+            </section>
+
+            <section className="bg-ivory-100 py-16">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="font-display text-3xl font-bold text-forest-900 mb-8">Our Product Range</h2>
                     <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">

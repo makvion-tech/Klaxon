@@ -1,9 +1,22 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Download } from 'lucide-react'
 import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
 import PageHero from '../components/ui/PageHero'
 import { qaChecks } from '../components/content'
+
+const downloads = [
+    { label: 'Safety Data Sheet: Shea Butter', href: '/docs/shea-butter-safety-data-sheet.pdf' },
+    { label: 'Production Flow Chart: Shea Butter', href: '/docs/shea-butter-production-flow.pdf' },
+    { label: 'Shea Butter Product Flyer', href: '/docs/shea-butter-flyer.jpg' },
+]
+
+const gallery = [
+    { src: '/images/products/shea-butter-jars.jpg', alt: 'Packed jars of Klaxon organic shea butter' },
+    { src: '/images/products/shea-butter-texture-1.jpg', alt: 'Close-up of shea butter texture' },
+    { src: '/images/products/shea-butter-texture-2.jpg', alt: 'Close-up of shea butter surface' },
+    { src: '/images/products/shea-butter-texture-3.jpg', alt: 'Shea butter in container' },
+]
 
 export default function QualityAssurance() {
     return (
@@ -48,6 +61,42 @@ export default function QualityAssurance() {
                         Grades, specifications and supply capacities are confirmed for each product and each quotation.
                         If you have a purchase specification, send it with your enquiry.
                     </p>
+                </div>
+
+                {/* NEW: documents */}
+                <div>
+                    <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Documents</h2>
+                    <ul className="space-y-3">
+                        {downloads.map(d => (
+                            <li key={d.href}>
+                                <a
+                                    href={d.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-2 text-forest-900 font-semibold underline underline-offset-4"
+                                >
+                                    <Download className="w-4 h-4" />
+                                    {d.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                {/* NEW: product photos */}
+                <div>
+                    <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Product Photos</h2>
+                    <div className="grid grid-cols-2 gap-4">
+                        {gallery.map(g => (
+                            <img
+                                key={g.src}
+                                src={g.src}
+                                alt={g.alt}
+                                loading="lazy"
+                                className="w-full aspect-square object-cover rounded-xl"
+                            />
+                        ))}
+                    </div>
                 </div>
             </section>
 

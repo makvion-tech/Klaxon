@@ -57,6 +57,13 @@ export default function HowWeExport() {
                             supplier and processor capabilities.
                         </p>
                         <List items={packagingOptions} />
+                        {/* NEW: packaging photo */}
+                        <img
+                            src="/images/products/shea-butter-bulk-carton.jpg"
+                            alt="Shea butter packed in a lined export carton"
+                            loading="lazy"
+                            className="mt-4 w-full rounded-xl aspect-[4/3] object-cover"
+                        />
                     </div>
                     <div>
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Export Documentation</h2>

@@ -43,25 +43,25 @@ export const coreValues = [
     'Customer satisfaction',
 ]
 
-// Photos will be supplied separately. Set `photo` to an image path (e.g. '/team/eni.jpg') when you have one.
+// Photos live in public/images/team/. Use a cropped portrait (about 4:5), face only.
 // Do not use stock photographs for the management team.
 export const team = [
     {
         name: 'Eni Fred Karl',
         role: 'Managing Director',
-        photo: null,
+        photo: '/images/team/fred-eni.jpg',
         bio: 'Responsible for the company’s strategic leadership, business development, international trade coordination, corporate partnerships, commercial negotiations and overall business growth.',
     },
     {
         name: 'Pat Eke',
         role: 'Head of Procurement',
-        photo: null,
+        photo: '/images/team/patience-eke.jpg',
         bio: 'Responsible for commodity sourcing, supplier relationships, procurement planning and supply coordination. Works with farmers, aggregators and processing partners so that procurement matches buyer specifications, quality requirements and agreed commercial terms.',
     },
     {
         name: 'Michaela Lang',
         role: 'Market Manager',
-        photo: null,
+        photo: '/images/team/michaela-lang.jpg',
         bio: 'Responsible for market development, international customer engagement and commercial relationship management. Coordinates market opportunities, buyer enquiries and communication between international customers and the sourcing and supply operations.',
     },
 ]
