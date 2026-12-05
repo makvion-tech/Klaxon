@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Send, Paperclip } from 'lucide-react'
+import { Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../src/utils/api'
 import { productNames, incoterms, whatsappLink } from '../content'
@@ -9,7 +9,6 @@ const inputClass =
     'w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm text-forest-950 ' +
     'focus:outline-none focus:ring-2 focus:ring-forest-800 focus:border-transparent'
 const labelClass = 'block font-body text-sm font-semibold text-forest-900 mb-1.5'
-const MAX_FILE_MB = 5
 
 const emptyForm = {
     name: '', company: '', country: '', email: '', phone: '', product: '',
@@ -22,24 +21,12 @@ const emptyForm = {
 export default function EnquiryForm({ productId, productName }) {
     const uid = useId()
     const [form, setForm] = useState(emptyForm)
-    const [file, setFile] = useState(null)
-    const [fileKey, setFileKey] = useState(0)
     const [loading, setLoading] = useState(false)
 
     const id = name => `${uid}-${name}`
     const set = e => {
         const { name, value, type, checked } = e.target
         setForm(p => ({ ...p, [name]: type === 'checkbox' ? checked : value }))
-    }
-
-    const pickFile = e => {
-        const f = e.target.files?.[0]
-        if (f && f.size > MAX_FILE_MB * 1024 * 1024) {
-            toast.error(`File is too large. The limit is ${MAX_FILE_MB} MB.`)
-            setFileKey(k => k + 1)
-            return
-        }
-        setFile(f || null)
     }
 
     const handleSubmit = async e => {
@@ -51,17 +38,9 @@ export default function EnquiryForm({ productId, productName }) {
             const data = { ...fields, product: productName || form.product }
             if (productId) data.productId = productId
 
-            let body = data
-            if (file) {
-                body = new FormData()
-                Object.entries(data).forEach(([k, v]) => body.append(k, v))
-                body.append('attachment', file)
-            }
-            await api.post('/inquiries', body, file ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined)
+            await api.post('/inquiries', data)
             toast.success('Your enquiry has been sent.')
             setForm(emptyForm)
-            setFile(null)
-            setFileKey(k => k + 1)
         } catch (err) {
             toast.error(err.response?.data?.message || 'Something went wrong. Please try again.')
         } finally {
@@ -110,18 +89,6 @@ export default function EnquiryForm({ productId, productName }) {
                     <option value="">Not sure yet</option>
                     {incoterms.map(t => <option key={t.code} value={t.code}>{t.code} – {t.name}</option>)}
                 </select>
-            </div>
-
-            <div>
-                <label htmlFor={id('file')} className={labelClass}>Attach Specification or RFQ</label>
-                <label htmlFor={id('file')} className={`${inputClass} flex items-center gap-2 cursor-pointer text-gray-600`}>
-                    <Paperclip className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{file ? file.name : `PDF, Word or Excel, up to ${MAX_FILE_MB} MB`}</span>
-                </label>
-                <input
-                    key={fileKey} id={id('file')} type="file" onChange={pickFile}
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv" className="sr-only"
-                />
             </div>
 
             <div className="sm:col-span-2">
