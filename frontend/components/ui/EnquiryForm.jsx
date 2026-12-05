@@ -57,7 +57,7 @@ export default function EnquiryForm({ productId, productName }) {
                 Object.entries(data).forEach(([k, v]) => body.append(k, v))
                 body.append('attachment', file)
             }
-            await api.post('/inquiries', body)
+            await api.post('/inquiries', body, file ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined)
             toast.success('Your enquiry has been sent.')
             setForm(emptyForm)
             setFile(null)
