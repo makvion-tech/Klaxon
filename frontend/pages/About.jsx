@@ -87,23 +87,31 @@ export default function About() {
             <section id="team" className="bg-ivory-100 py-16 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="font-display text-3xl font-bold text-forest-900 mb-10">Our Team</h2>
-                    <ul className="grid md:grid-cols-3 gap-10">
+                    <ul className="grid md:grid-cols-3 gap-8">
                         {team.map(m => (
-                            <li key={m.name}>
+                            <li
+                                key={m.name}
+                                className="bg-white rounded-3xl p-8 text-center border border-forest-900/10 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+                            >
                                 {m.photo ? (
-                                    <img src={m.photo} alt={m.name} className="w-full aspect-[4/5] object-cover rounded-2xl mb-5" />
+                                    <img
+                                        src={m.photo}
+                                        alt={m.name}
+                                        className="w-36 h-36 mx-auto mb-6 rounded-full object-cover ring-4 ring-gold-400 ring-offset-4 ring-offset-white shadow-md"
+                                    />
                                 ) : (
                                     // Placeholder until the real photograph is supplied
                                     <div
                                         role="img"
                                         aria-label={`Photograph of ${m.name} to be added`}
-                                        className="w-full aspect-[4/5] rounded-2xl mb-5 bg-forest-900 flex items-center justify-center font-display text-5xl font-bold text-gold-400"
+                                        className="w-36 h-36 mx-auto mb-6 rounded-full bg-forest-900 flex items-center justify-center font-display text-4xl font-bold text-gold-400 ring-4 ring-gold-400 ring-offset-4 ring-offset-white shadow-md"
                                     >
                                         {initials(m.name)}
                                     </div>
                                 )}
                                 <h3 className="font-display text-xl font-bold text-forest-900">{m.name}</h3>
-                                <p className="font-body text-sm font-semibold text-gold-600 mb-3">{m.role}</p>
+                                <p className="font-body text-sm font-semibold text-gold-600 mt-1">{m.role}</p>
+                                <span className="block w-10 h-0.5 bg-gold-400 mx-auto my-4" />
                                 <p className="font-body text-gray-600 text-sm leading-relaxed">{m.bio}</p>
                             </li>
                         ))}
