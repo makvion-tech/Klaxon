@@ -167,15 +167,60 @@ const jumpLinks = [
 function CoaTable({ s, note, caption }) {
     const cols = layout(s.title)
     const hasBatch = Boolean(batch.number) && batch.results[s.title]
+
+    const cellText = (h, name, unit, method, target) =>
+        h === 'Explained' ? explained[name]
+        : h === 'Unit' ? unit
+        : h === 'Method' ? method
+        : batch.spec[name] || target
+
+    const ResultValue = ({ result }) =>
+        result ? (
+            <span className="inline-flex items-start gap-2 font-semibold text-forest-900">
+                <Check className="w-4 h-4 mt-1 shrink-0 text-forest-800" aria-label="Within specification" />
+                <span>{result}</span>
+            </span>
+        ) : (
+            <span className="text-gray-500">On batch COA</span>
+        )
+
     return (
-        <div id={slug(s.title)} className="scroll-mt-28">
-            <h3 className="font-display text-2xl font-bold text-forest-900 mb-4">{s.title}</h3>
+        <div id={slug(s.title)} className="scroll-mt-28 min-w-0">
+            <h3 className="font-display text-xl sm:text-2xl font-bold text-forest-900 mb-4">{s.title}</h3>
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 {caption && (
-                    <p className="px-5 py-4 bg-forest-900 text-white text-base font-semibold">{caption}</p>
+                    <p className="px-4 sm:px-5 py-4 bg-forest-900 text-white text-base font-semibold">{caption}</p>
                 )}
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-base text-left">
+
+                {/* Phones: one card per row */}
+                <ul className="md:hidden divide-y divide-gray-200">
+                    {s.rows.map(([name, unit, method, target]) => {
+                        const result = batch.results[s.title]?.[name]
+                        return (
+                            <li key={name} className="px-4 py-4 space-y-2">
+                                <p className="font-semibold text-forest-900">{name}</p>
+                                <dl className="grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-1.5 text-base">
+                                    {cols.slice(1).map(h => {
+                                        const value = h === 'Result' ? null : cellText(h, name, unit, method, target)
+                                        if (h !== 'Result' && !value) return null
+                                        return (
+                                            <div key={h} className="contents">
+                                                <dt className="text-sm text-gray-500 pt-0.5">{h}</dt>
+                                                <dd className={h === 'Result' ? 'bg-gold-400/10 rounded-md px-2 py-1 -mx-2' : 'text-gray-700 break-words'}>
+                                                    {h === 'Result' ? <ResultValue result={result} /> : value}
+                                                </dd>
+                                            </div>
+                                        )
+                                    })}
+                                </dl>
+                            </li>
+                        )
+                    })}
+                </ul>
+
+                {/* Tablets and desktops: full table */}
+                <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-base text-left">
                         <thead className="bg-ivory-100 text-forest-900 text-sm">
                             <tr>
                                 {cols.map(h => (
@@ -192,40 +237,25 @@ function CoaTable({ s, note, caption }) {
                                 return (
                                     <tr key={name} className="border-t border-gray-100 odd:bg-white even:bg-ivory-100/50">
                                         <th scope="row" className="px-5 py-3 font-semibold text-forest-900 align-top">{name}</th>
-                                        {cols.slice(1).map(h => {
-                                            if (h === 'Result') {
-                                                return (
-                                                    <td key={h} className="px-5 py-3 align-top bg-gold-400/10">
-                                                        {result ? (
-                                                            <span className="inline-flex items-center gap-2 font-semibold text-forest-900">
-                                                                <Check className="w-4 h-4 shrink-0 text-forest-800" aria-label="Within specification" />
-                                                                {result}
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-gray-500">On batch COA</span>
-                                                        )}
-                                                    </td>
-                                                )
-                                            }
-                                            const text = h === 'Explained' ? explained[name]
-                                                : h === 'Unit' ? unit
-                                                : h === 'Method' ? method
-                                                : batch.spec[name] || target
-                                            return (
+                                        {cols.slice(1).map(h =>
+                                            h === 'Result' ? (
+                                                <td key={h} className="px-5 py-3 align-top bg-gold-400/10"><ResultValue result={result} /></td>
+                                            ) : (
                                                 <td key={h} className={`px-5 py-3 align-top ${h === 'Method' || h === 'Explained' || h === 'Unit' ? 'text-sm text-gray-500' : 'text-gray-700'}`}>
-                                                    {text}
+                                                    {cellText(h, name, unit, method, target)}
                                                 </td>
                                             )
-                                        })}
+                                        )}
                                     </tr>
                                 )
                             })}
                         </tbody>
                     </table>
                 </div>
-                {note && <p className="px-5 py-3 border-t border-gray-200 bg-ivory-100 text-sm text-gray-600">{note}</p>}
+
+                {note && <p className="px-4 sm:px-5 py-3 border-t border-gray-200 bg-ivory-100 text-sm text-gray-600">{note}</p>}
                 {hasBatch && s.title === 'Refined: Physical and Chemical Analysis' && (
-                    <p className="px-5 py-3 border-t border-gray-200 bg-ivory-100 text-sm text-gray-600">
+                    <p className="px-4 sm:px-5 py-3 border-t border-gray-200 bg-ivory-100 text-sm text-gray-600">
                         Every row on this batch conformed. Read each result against the specification on the same line.
                     </p>
                 )}
@@ -248,12 +278,12 @@ export default function SheaButterCoa() {
         <div className="min-h-screen bg-white">
             <Navbar />
             <header className="bg-ivory-100 border-b border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-32 pb-14">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-10 sm:pb-14">
                     <p className="font-body text-sm text-gray-500 mb-6">
                         <Link to="/" className="hover:text-forest-900">Home</Link> › <Link to="/quality-assurance" className="hover:text-forest-900">Quality</Link> › Certificate of Analysis
                     </p>
                     <span className="inline-block bg-forest-800 text-white text-xs font-semibold rounded-full px-3 py-1 mb-5">Quality</span>
-                    <h1 className="font-display text-4xl sm:text-5xl font-bold text-forest-900 mb-5 max-w-3xl">
+                    <h1 className="font-display text-3xl sm:text-5xl font-bold text-forest-900 mb-5 max-w-3xl break-words">
                         Shea Butter Certificate of Analysis: Our Quality Specification
                     </h1>
                     <p className="font-body text-lg text-gray-600 max-w-2xl">
@@ -263,16 +293,16 @@ export default function SheaButterCoa() {
                 </div>
             </header>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-14 font-body text-lg text-gray-700 leading-relaxed">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 sm:space-y-14 font-body text-base sm:text-lg text-gray-700 leading-relaxed">
                 <p className="max-w-3xl rounded-2xl border-l-4 border-gold-400 bg-ivory-100 p-6 text-forest-900">
                     A shea butter Certificate of Analysis sets each laboratory result beside the limit agreed for
                     it, including free fatty acid, peroxide value, moisture and melting point.
                 </p>
 
-                <nav aria-label="On this page" className="flex flex-wrap gap-2 text-sm">
+                <nav aria-label="On this page" className="flex gap-2 text-sm overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
                     {jumpLinks.map(([label, title]) => (
                         <a key={title} href={`#${slug(title)}`}
-                           className="rounded-full border border-gray-200 px-4 py-2 text-forest-900 hover:bg-forest-900 hover:text-white transition-colors">
+                           className="shrink-0 rounded-full border border-gray-200 px-4 py-2 text-forest-900 hover:bg-forest-900 hover:text-white transition-colors">
                             {label}
                         </a>
                     ))}
@@ -298,7 +328,7 @@ export default function SheaButterCoa() {
 
                 <section className="space-y-8">
                     <div className="max-w-3xl">
-                        <h2 className="font-display text-3xl font-bold text-forest-900 mb-3">
+                        <h2 className="font-display text-2xl sm:text-3xl font-bold text-forest-900 mb-3">
                             Worked Example: Reading a Refined N-RBD Batch Certificate
                         </h2>
                         <p>
@@ -314,7 +344,7 @@ export default function SheaButterCoa() {
                             <p className="font-semibold text-forest-900 mb-3">
                                 Batch {batch.number}{batch.lab ? `, analysed by ${batch.lab}` : ''}
                             </p>
-                            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-ivory-100 rounded-2xl p-4">
+                            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-ivory-100 rounded-2xl p-3 sm:p-4">
                                 <Fact label="Manufactured" value={batch.manufacturedOn} />
                                 <Fact label="Analysed" value={batch.analysedOn} />
                                 <Fact label="Best before" value={batch.bestBefore} />
@@ -339,11 +369,11 @@ export default function SheaButterCoa() {
                     <CoaTable s={get('Refined: Heavy Metals and Contaminants')} />
                 </section>
 
-                <div className="rounded-2xl bg-forest-900 text-white p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                <div className="rounded-2xl bg-forest-900 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
                     <p className="font-display text-2xl font-bold max-w-xl">
                         Need the certificate for your own order?
                     </p>
-                    <Link to="/contact" className="inline-flex items-center justify-center gap-2 bg-white text-forest-900 px-7 py-3.5 rounded-full font-semibold hover:bg-ivory-100">
+                    <Link to="/contact" className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-white text-forest-900 px-7 py-3.5 rounded-full font-semibold hover:bg-ivory-100">
                         Request a Batch Certificate
                         <ArrowRight className="w-4 h-4" />
                     </Link>
