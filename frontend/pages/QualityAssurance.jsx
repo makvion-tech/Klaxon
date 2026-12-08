@@ -66,6 +66,9 @@ export default function QualityAssurance() {
                 {/* NEW: documents */}
                 <div>
                     <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">Documents</h2>
+                    <Link to="/certificate-of-analysis" className="block mb-3 text-forest-900 font-semibold underline underline-offset-4">
+                        Shea Butter Certificate of Analysis
+                    </Link>
                     <ul className="space-y-3">
                         {downloads.map(d => (
                             <li key={d.href}>

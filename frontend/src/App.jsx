@@ -10,6 +10,7 @@ import HowWeExport from '../pages/HowWeExport'
 import QualityAssurance from '../pages/QualityAssurance'
 import IndustriesWeServe from '../pages/IndustriesWeServe'
 import PrivacyPolicy from '../pages/PrivacyPolicy'
+import SheaButterCoa from '../pages/SheaButterCoa'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
       <Route path="/about" element={<About />} />
       <Route path="/how-we-export" element={<HowWeExport />} />
       <Route path="/quality-assurance" element={<QualityAssurance />} />
+      <Route path="/certificate-of-analysis" element={<SheaButterCoa />} />
       <Route path="/industries" element={<IndustriesWeServe />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/products" element={<Products />} />
