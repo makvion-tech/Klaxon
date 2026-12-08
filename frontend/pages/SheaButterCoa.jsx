@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
-import PageHero from '../components/ui/PageHero'
 import { company } from '../components/company'
 
 // Fill this in ONLY from a signed lab report on your own batch.
@@ -18,6 +17,20 @@ const batch = {
 
 // [parameter, unit, test method]. Confirm the methods with your laboratory.
 const sections = [
+    {
+        title: 'Main Parameters',
+        rows: [
+            ['Free fatty acid (FFA)', '% (as oleic)', 'AOCS Ca 5a-40 / ISO 660'],
+            ['Peroxide value (PV)', 'meq O₂/kg', 'AOCS Cd 8-53'],
+            ['Moisture and volatiles', '%', 'AOCS Ca 2b-38 / ISO 662'],
+            ['Refractive index', 'at 40 °C', 'ISO 6320 / AOCS Cc 7-25'],
+            ['Saponification value', 'mg KOH/g', 'AOCS Cd 3-25'],
+            ['Unsaponifiable matter', '%', 'AOCS Ca 6a-40'],
+            ['Slip melting point', '°C', 'AOCS Cc 3-25'],
+            ['Colour', 'visual grade', 'AOCS Cc 13e-92'],
+            ['Iodine value', 'g I₂/100 g', 'AOCS Cd 1-25 / Wijs'],
+        ],
+    },
     {
         title: 'Physical and Chemical Analysis',
         rows: [
@@ -80,13 +93,26 @@ export default function SheaButterCoa() {
     return (
         <div className="min-h-screen bg-white">
             <Navbar />
-            <PageHero
-                label="Quality"
-                title="Shea Butter Certificate of Analysis"
-                text={`The tests ${company.name} can report for a shea butter batch.`}
-            />
+            <header className="max-w-5xl mx-auto px-4 sm:px-6 pt-32">
+                <p className="font-body text-sm text-gray-500 mb-6">
+                    <Link to="/">Home</Link> › <Link to="/quality-assurance">Quality</Link> › Certificate of Analysis
+                </p>
+                <span className="inline-block bg-forest-800 text-white text-xs font-semibold rounded-full px-3 py-1 mb-5">Quality</span>
+                <h1 className="font-display text-4xl sm:text-5xl font-bold text-forest-900 mb-5 max-w-3xl">
+                    Shea Butter Certificate of Analysis: What {company.name} Can Report
+                </h1>
+                <p className="font-body text-lg text-gray-600 max-w-2xl">
+                    Each certificate relates to one batch. The tables below set out the tests; ask us for the
+                    measured values for your order.
+                </p>
+            </header>
 
-            <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 space-y-12 font-body text-gray-700 leading-relaxed">
+            <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-12 font-body text-gray-700 leading-relaxed">
+                <p className="rounded-2xl border border-gold-400/40 bg-ivory-100 p-6">
+                    A shea butter Certificate of Analysis sets each laboratory result beside the limit agreed for
+                    it, including free fatty acid, peroxide value, moisture and melting point.
+                </p>
+
                 <div>
                     <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">What the Certificate Shows</h2>
                     <p>
