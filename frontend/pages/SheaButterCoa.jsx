@@ -192,35 +192,9 @@ function CoaTable({ s, note, caption }) {
                     <p className="px-4 sm:px-5 py-4 bg-forest-900 text-white text-base font-semibold">{caption}</p>
                 )}
 
-                {/* Phones: one card per row */}
-                <ul className="md:hidden divide-y divide-gray-200">
-                    {s.rows.map(([name, unit, method, target]) => {
-                        const result = batch.results[s.title]?.[name]
-                        return (
-                            <li key={name} className="px-4 py-4 space-y-2">
-                                <p className="font-semibold text-forest-900">{name}</p>
-                                <dl className="grid grid-cols-[7.5rem_1fr] gap-x-3 gap-y-1.5 text-base">
-                                    {cols.slice(1).map(h => {
-                                        const value = h === 'Result' ? null : cellText(h, name, unit, method, target)
-                                        if (h !== 'Result' && !value) return null
-                                        return (
-                                            <div key={h} className="contents">
-                                                <dt className="text-sm text-gray-500 pt-0.5">{h}</dt>
-                                                <dd className={h === 'Result' ? 'bg-gold-400/10 rounded-md px-2 py-1 -mx-2' : 'text-gray-700 break-words'}>
-                                                    {h === 'Result' ? <ResultValue result={result} /> : value}
-                                                </dd>
-                                            </div>
-                                        )
-                                    })}
-                                </dl>
-                            </li>
-                        )
-                    })}
-                </ul>
-
-                {/* Tablets and desktops: full table */}
-                <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-base text-left">
+                {/* Table scrolls sideways on small screens */}
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-base text-left">
                         <thead className="bg-ivory-100 text-forest-900 text-sm">
                             <tr>
                                 {cols.map(h => (
