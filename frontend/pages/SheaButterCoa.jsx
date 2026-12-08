@@ -11,6 +11,10 @@ const batch = {
     number: '',
     analysedOn: '',
     lab: '',
+    manufacturedOn: '',
+    bestBefore: '',
+    quantity: '',
+    packing: '',
     spec: {},
     results: {},
 }
@@ -40,7 +44,7 @@ const sections = [
             ['Texture', '', 'Tactile', 'Smooth, creamy, non-grainy'],
             ['Slip melting point', '°C', 'AOCS Cc 3-25', '32–45 °C'],
             ['Specific gravity (25 °C)', '', 'AOCS Cc 10a-25', '0.910–0.925'],
-            ['Refractive index (40 °C)', '', 'AOCS Cc 7-25', '1.460–1.470'],
+            ['Refractive index (40 °C)', '', 'AOCS Cc 7-25', '1.460–1.470 at 40 °C'],
             ['Free fatty acid (as oleic)', '%', 'AOCS Ca 5a-40', '≤ 0.1 %'],
             ['Moisture and volatile matter', '%', 'AOCS Ca 2c-25', '≤ 0.10 %'],
             ['Peroxide value', 'meq O₂/kg', 'AOCS Cd 8-53', '≤ 5.0 meq/kg'],
@@ -54,7 +58,7 @@ const sections = [
         ],
     },
     {
-        title: 'Refined: Fatty Acid Profile',
+        title: 'Refined: Fatty Acid Profile by GC',
         rows: [
             ['Oleic acid (C18:1)', '%', 'GC', '38–55 %'],
             ['Stearic acid (C18:0)', '%', 'GC', '32–48 %'],
@@ -82,18 +86,37 @@ const sections = [
             ['Mercury (Hg)', 'ppm', 'ICP-MS', '≤ 0.1 ppm'],
             ['Pesticide residues', '', 'GC-MS / LC-MS', 'Compliant with EU Reg. 396/2005'],
             ['Aflatoxins (total)', 'µg/kg', 'HPLC', '≤ 10 µg/kg'],
-            ['Solvent residues', '', 'As stated by laboratory', 'Not detected'],
+            ['Solvent residues', '', '—', 'Not detected'],
         ],
     },
 ]
 
-const headings = ['Parameter', 'Target specification', 'Unit', 'Method', 'Result']
+// Plain-language notes for the first table
+const explained = {
+    'Free fatty acid (FFA)': 'How far the fat has broken down',
+    'Peroxide value (PV)': 'Early sign of oxidation',
+    'Moisture and volatiles': 'Water and matter that evaporates',
+    'Refractive index': 'Helps confirm identity and purity',
+    'Saponification value': 'Used in soap formulation',
+    'Unsaponifiable matter': 'Portion that does not turn to soap',
+    'Slip melting point': 'Temperature at which it softens and moves',
+    'Colour': 'Visual grade of the butter',
+    'Iodine value': 'Level of unsaturated fat',
+}
+
+// Column order for each kind of table
+const layout = title => {
+    if (title.startsWith('Unrefined')) return ['Parameter', 'Grade A specification', 'Unit', 'Method', 'Result', 'Explained']
+    if (title.includes('Fatty Acid')) return ['Fatty acid', 'Specification', 'Result']
+    if (title.includes('Microbiology')) return ['Parameter', 'Specification', 'Result']
+    return ['Parameter', 'Specification', 'Result', 'Method']
+}
 
 export default function SheaButterCoa() {
     return (
         <div className="min-h-screen bg-white">
             <Navbar />
-            <header className="max-w-5xl mx-auto px-4 sm:px-6 pt-32">
+            <header className="max-w-7xl mx-auto px-4 sm:px-6 pt-32">
                 <p className="font-body text-sm text-gray-500 mb-6">
                     <Link to="/">Home</Link> › <Link to="/quality-assurance">Quality</Link> › Certificate of Analysis
                 </p>
@@ -107,7 +130,7 @@ export default function SheaButterCoa() {
                 </p>
             </header>
 
-            <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-12 font-body text-gray-700 leading-relaxed">
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-12 font-body text-lg text-gray-700 leading-relaxed">
                 <p className="rounded-2xl border border-gold-400/40 bg-ivory-100 p-6">
                     A shea butter Certificate of Analysis sets each laboratory result beside the limit agreed for
                     it, including free fatty acid, peroxide value, moisture and melting point.
@@ -127,28 +150,57 @@ export default function SheaButterCoa() {
                     )}
                 </div>
 
-                <p className="text-sm text-gray-500">
-                    The figures below are targets, not test results. Results are reported separately for each batch.
+                <p className="text-base text-gray-500">
+                    The specification figures below are targets, not test results. Results are reported separately for each batch.
                 </p>
 
                 {sections.map(s => (
                     <div key={s.title}>
+                        {s.title === 'Refined: Physical and Chemical Analysis' && (
+                            <div className="mb-8">
+                                <h2 className="font-display text-2xl font-bold text-forest-900 mb-3">
+                                    Worked Example: Reading a Refined N-RBD Batch Certificate
+                                </h2>
+                                <p>
+                                    For our refined N-RBD shea butter, read the certificate one line at a time. Find the
+                                    test, note the limit agreed for it, then check that the laboratory’s result falls
+                                    within that limit. The certificate should also identify the batch, its manufacture
+                                    and analysis dates, its best-before date, the quantity and how it is packed.
+                                </p>
+                                {batch.number && (
+                                    <p className="mt-4 font-semibold">
+                                        Batch {batch.number}: manufactured {batch.manufacturedOn}, analysed {batch.analysedOn},
+                                        best before {batch.bestBefore}. {batch.quantity}, {batch.packing}.
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-4">{s.title}</h2>
                         <div className="overflow-x-auto rounded-xl border border-gray-200">
-                            <table className="w-full min-w-[640px] text-sm text-left">
+                            {s.title.startsWith('Unrefined') && (
+                                <p className="px-4 py-4 bg-ivory-100 font-semibold text-forest-900">
+                                    Certificate of Analysis: our Grade A specification and the parameters we report for unrefined batches
+                                </p>
+                            )}
+                            <table className="w-full min-w-[720px] text-base text-left">
                                 <thead className="bg-ivory-100 text-forest-900">
                                     <tr>
-                                        {headings.map(h => <th key={h} scope="col" className="px-4 py-3">{h}</th>)}
+                                        {layout(s.title).map(h => <th key={h} scope="col" className="px-4 py-3">{h}</th>)}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {s.rows.map(([name, unit, method, target]) => (
                                         <tr key={name} className="border-t border-gray-200">
                                             <th scope="row" className="px-4 py-3 font-semibold">{name}</th>
-                                            <td className="px-4 py-3">{batch.spec[name] || target}</td>
-                                            <td className="px-4 py-3">{unit || '—'}</td>
-                                            <td className="px-4 py-3">{method}</td>
-                                            <td className="px-4 py-3">{batch.results[name] || 'On batch COA'}</td>
+                                            {layout(s.title).slice(1).map(h => (
+                                                <td key={h} className="px-4 py-3">
+                                                    {h === 'Explained' ? explained[name]
+                                                        : h === 'Unit' ? unit
+                                                        : h === 'Method' ? method
+                                                        : h === 'Result' ? batch.results[name] || 'On batch COA'
+                                                        : batch.spec[name] || target}
+                                                </td>
+                                            ))}
                                         </tr>
                                     ))}
                                 </tbody>
