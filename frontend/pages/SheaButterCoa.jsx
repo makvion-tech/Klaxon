@@ -153,6 +153,18 @@ const layout = title => {
     return ['Parameter', 'Specification', 'Result', 'Method']
 }
 
+const MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+// '2025-12-03' -> '3 December 2025'. Built from the string, so timezones cannot shift the day.
+const formatDate = iso => {
+    const [y, m, d] = iso.split('-').map(Number)
+    if (!y || !m || !d) return iso
+    return `${d} ${MONTHS[m - 1]} ${y}`
+}
+
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 const get = t => sections.find(s => s.title === t)
 
@@ -332,9 +344,9 @@ export default function SheaButterCoa() {
                                 Batch {batch.number}{batch.lab ? `, analysed by ${batch.lab}` : ''}
                             </p>
                             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-ivory-100 rounded-2xl p-3 sm:p-4">
-                                <Fact label="Manufactured" value={batch.manufacturedOn} />
-                                <Fact label="Analysed" value={batch.analysedOn} />
-                                <Fact label="Best before" value={batch.bestBefore} />
+                                <Fact label="Manufactured" value={formatDate(batch.manufacturedOn)} />
+                                <Fact label="Analysed" value={formatDate(batch.analysedOn)} />
+                                <Fact label="Best before" value={formatDate(batch.bestBefore)} />
                                 <Fact label="Quantity" value={batch.quantity} />
                                 <div className="sm:col-span-2 lg:col-span-4">
                                     <Fact label="Packing" value={batch.packing} />

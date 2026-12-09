@@ -2,14 +2,23 @@ import { Link } from 'react-router-dom'
 import { Mail, Phone, MapPin, Globe } from 'lucide-react'
 import { company } from '../company'
 
-const products = ['Sesame Seed', 'Shea Butter', 'Cashew Nuts', 'Cocoa Beans', 'Hibiscus', 'Cassava Flour', 'Turmeric']
+// Slugs must match the slug saved for each product in the database.
+const products = [
+    { name: 'Sesame Seed', slug: 'sesame-seed' },
+    { name: 'Shea Butter', slug: 'shea-butter' },
+    { name: 'Cashew Nuts', slug: 'cashew-nuts' },
+    { name: 'Cocoa Beans', slug: 'cocoa-beans' },
+    { name: 'Hibiscus', slug: 'hibiscus' },
+    { name: 'Cassava Flour', slug: 'cassava-flour' },
+    { name: 'Turmeric', slug: 'turmeric' },
+]
 
 const links = [
     { to: '/', label: 'Home' },
     { to: '/about', label: 'About Us' },
     { to: '/products', label: 'Products' },
     { to: '/how-we-export', label: 'How We Export' },
-    { to: '/quality-assurance', label: 'Quality Assurance' },
+    { to: '/certificate-of-analysis', label: 'Certificate of Analysis' },
     { to: '/contact', label: 'Contact Us' },
     { to: '/privacy-policy', label: 'Privacy Policy' },
 ]
@@ -82,7 +91,7 @@ export default function Footer() {
                         <h2 className="font-display font-semibold mb-4">Our Products</h2>
                         <ul className="space-y-3">
                             {products.map(p => (
-                                <li key={p}><Link to="/products" className={linkClass}>{p}</Link></li>
+                                <li key={p.slug}><Link to={`/products/${p.slug}`} className={linkClass}>{p.name}</Link></li>
                             ))}
                         </ul>
                     </div>

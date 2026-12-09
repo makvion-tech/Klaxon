@@ -10,7 +10,21 @@ import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
 import { company } from '../components/company'
 import SheaButterQuality from '../components/SheaButterQuality'
-import { sheaDocuments, sheaPhotos } from '../components/sheaButterContent'
+
+// Shea butter files, previously on the Quality Assurance page.
+// Files live in /public, so these paths are served from the site root.
+const sheaPhotos = [
+    { url: '/images/products/shea-butter-jars.jpg', alt: 'Packed jars of Klaxon organic shea butter' },
+    { url: '/images/products/shea-butter-texture-1.jpg', alt: 'Close-up of shea butter texture' },
+    { url: '/images/products/shea-butter-texture-2.jpg', alt: 'Close-up of shea butter surface' },
+    { url: '/images/products/shea-butter-texture-3.jpg', alt: 'Shea butter in container' },
+]
+
+const sheaDocuments = [
+    { title: 'Safety Data Sheet: Shea Butter', url: '/docs/shea-butter-safety-data-sheet.pdf' },
+    { title: 'Production Flow Chart: Shea Butter', url: '/docs/shea-butter-production-flow.pdf' },
+    { title: 'Shea Butter Product Flyer', url: '/docs/shea-butter-flyer.jpg' },
+]
 
 const specs = [
     { key: 'origin', label: 'Origin' },
@@ -225,8 +239,8 @@ export default function ProductDetail() {
                                     <Link to="/certificate-of-analysis" className={certCard}>
                                         <FileText className="w-6 h-6 shrink-0 text-forest-800 mt-0.5" />
                                         <span className="flex-1">
-                                            <span className="block font-body font-semibold text-forest-900">Certificate of Analysis</span>
-                                            <span className="block font-body text-sm text-gray-600">Our specification and a worked batch example</span>
+                                            <span className="block font-body font-semibold text-forest-900">Read the Certificate of Analysis</span>
+                                            <span className="block font-body text-sm text-gray-600">See each test result next to our specification, with a plain-English explanation</span>
                                         </span>
                                         <ArrowRight className="w-5 h-5 shrink-0 text-forest-800" />
                                     </Link>
