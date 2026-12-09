@@ -254,7 +254,7 @@ export default function SheaButterCoa() {
             <header className="bg-ivory-100 border-b border-gray-200">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-10 sm:pb-14">
                     <p className="font-body text-sm text-gray-500 mb-6">
-                        <Link to="/" className="hover:text-forest-900">Home</Link> › <Link to="/quality-assurance" className="hover:text-forest-900">Quality</Link> › Certificate of Analysis
+                        <Link to="/" className="hover:text-forest-900">Home</Link> › <Link to="/products" className="hover:text-forest-900">Products</Link> › <Link to="/products/shea-butter" className="hover:text-forest-900">Shea Butter</Link> › Certificate of Analysis
                     </p>
                     <span className="inline-block bg-forest-800 text-white text-xs font-semibold rounded-full px-3 py-1 mb-5">Quality</span>
                     <h1 className="font-display text-3xl sm:text-5xl font-bold text-forest-900 mb-5 max-w-3xl break-words">
@@ -272,6 +272,19 @@ export default function SheaButterCoa() {
                     A shea butter Certificate of Analysis sets each laboratory result beside the limit agreed for
                     it, including free fatty acid, peroxide value, moisture and melting point.
                 </p>
+
+                <Link
+                    to="/products/shea-butter"
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow"
+                >
+                    <span>
+                        <span className="block font-display text-xl font-bold text-forest-900">See the shea butter product page</span>
+                        <span className="block text-base text-gray-600">View all photos and certificates for our shea butter.</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 font-semibold text-forest-900 whitespace-nowrap">
+                        Go to the page <ArrowRight className="w-4 h-4" />
+                    </span>
+                </Link>
 
                 <nav aria-label="On this page" className="flex gap-2 text-sm overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
                     {jumpLinks.map(([label, title]) => (

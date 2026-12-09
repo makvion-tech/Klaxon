@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Star, MapPin, Package, ChevronLeft, Send, CheckCircle } from 'lucide-react'
+import { Star, MapPin, Package, Send, CheckCircle, FileText, Download, ArrowRight } from 'lucide-react'
 
 import { StarRating } from '../components/ui/ProductCard'
 import { PageLoader } from '../components/ui/Skeleton'
@@ -9,6 +9,8 @@ import toast from 'react-hot-toast'
 import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
 import { company } from '../components/company'
+import SheaButterQuality from '../components/SheaButterQuality'
+import { sheaDocuments, sheaPhotos } from '../components/sheaButterContent'
 
 const specs = [
     { key: 'origin', label: 'Origin' },
@@ -23,11 +25,14 @@ const specs = [
 const inputClass =
     'w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-800'
 const labelClass = 'block font-body text-sm font-semibold text-forest-900 mb-1.5'
+const certCard =
+    'flex items-start gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow'
 
 export default function ProductDetail() {
     const { slug } = useParams()
     const [product, setProduct] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [activeImage, setActiveImage] = useState(0)
     const [feedbackForm, setFeedbackForm] = useState({ name: '', email: '', rating: 5, comment: '' })
     const [submitting, setSubmitting] = useState(false)
     const [submitted, setSubmitted] = useState(false)
@@ -38,6 +43,7 @@ export default function ProductDetail() {
         setLoading(true)
         setProduct(null)
         setSubmitted(false)
+        setActiveImage(0)
         api.get(`/products/${slug}`)
             .then(res => setProduct(res.data.data))
             .catch(() => toast.error('Product not found'))
@@ -85,13 +91,33 @@ export default function ProductDetail() {
         </div>
     )
 
+    const isShea = /shea/i.test(product.slug || product.name || '')
+
+    // Images: product.images from the backend (or the single imageUrl), plus the shea butter photos.
+    // Each item can be a plain URL string or an object like { url, alt }.
+    const fromApi = product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : []
+    const images = [...fromApi, ...(isShea ? sheaPhotos : [])]
+        .map(i => (typeof i === 'string' ? { url: i, alt: product.name } : { url: i?.url, alt: i?.alt || product.name }))
+        .filter(i => i.url)
+        .filter((i, idx, all) => all.findIndex(x => x.url === i.url) === idx)
+    const mainImage = images[Math.min(activeImage, images.length - 1)]
+
+    // Documents: [{ title, url, note }] from the backend, plus the shea butter documents.
+    const documents = [
+        ...(isShea ? sheaDocuments : []),
+        ...(product.certificates ?? []).map(c => ({ title: c.title || c.name || 'Certificate', url: c.url || c.fileUrl, note: c.note })),
+    ]
+        .filter(c => c.url)
+        .filter((c, idx, all) => all.findIndex(x => x.url === c.url) === idx)
+    const showCertificates = documents.length > 0 || isShea
+
     return (
         <div className="min-h-screen bg-white">
             <Navbar />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
                 {/* Breadcrumb */}
-                <div className="flex items-center gap-2 mb-8 font-body text-sm text-gray-500">
+                <div className="flex flex-wrap items-center gap-2 mb-8 font-body text-sm text-gray-500">
                     <Link to="/" className="hover:text-forest-900 transition-colors">Home</Link>
                     <span>/</span>
                     <Link to="/products" className="hover:text-forest-900 transition-colors">Products</Link>
@@ -100,27 +126,45 @@ export default function ProductDetail() {
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-12 mb-16">
-                    {/* Image */}
-                    <div className="relative">
-                        <div className="rounded-2xl overflow-hidden bg-white shadow-sm aspect-[4/3]">
-                            {product.imageUrl ? (
-                                <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
-                            ) : (
-                                <div className="w-full h-full bg-forest-900 flex items-center justify-center">
-                                    <Package className="w-20 h-20 text-white/40" />
-                                </div>
-                            )}
+                    {/* Images */}
+                    <div>
+                        <div className="relative">
+                            <div className="rounded-2xl overflow-hidden bg-white shadow-sm aspect-[4/3]">
+                                {mainImage ? (
+                                    <img src={mainImage.url} alt={mainImage.alt} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="w-full h-full bg-forest-900 flex items-center justify-center">
+                                        <Package className="w-20 h-20 text-white/40" />
+                                    </div>
+                                )}
+                            </div>
+                            <div className="absolute top-4 left-4 flex gap-2">
+                                {product.isFeatured && (
+                                    <span className="px-3 py-1 bg-gold-400 text-forest-950 text-xs font-semibold rounded-full">Featured</span>
+                                )}
+                                {product.category?.name && (
+                                    <span className="px-3 py-1 bg-forest-900 text-white text-xs font-semibold rounded-full">
+                                        {product.category.name}
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                        <div className="absolute top-4 left-4 flex gap-2">
-                            {product.isFeatured && (
-                                <span className="px-3 py-1 bg-gold-400 text-forest-950 text-xs font-semibold rounded-full">Featured</span>
-                            )}
-                            {product.category?.name && (
-                                <span className="px-3 py-1 bg-forest-900 text-white text-xs font-semibold rounded-full">
-                                    {product.category.name}
-                                </span>
-                            )}
-                        </div>
+
+                        {images.length > 1 && (
+                            <div className="grid grid-cols-4 sm:grid-cols-5 gap-3 mt-4">
+                                {images.map((img, i) => (
+                                    <button
+                                        key={img.url + i}
+                                        type="button"
+                                        onClick={() => setActiveImage(i)}
+                                        aria-label={`Show photo ${i + 1}`}
+                                        className={`aspect-square rounded-xl overflow-hidden border-2 ${i === activeImage ? 'border-forest-900' : 'border-transparent hover:border-gray-300'}`}
+                                    >
+                                        <img src={img.url} alt={img.alt} loading="lazy" className="w-full h-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* Details */}
@@ -170,6 +214,41 @@ export default function ProductDetail() {
                         </div>
                     </div>
                 </div>
+
+                {/* Certificates */}
+                {showCertificates && (
+                    <div id="certificates" className="mb-16 scroll-mt-28">
+                        <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">Certificates and Documents</h2>
+                        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {isShea && (
+                                <li>
+                                    <Link to="/certificate-of-analysis" className={certCard}>
+                                        <FileText className="w-6 h-6 shrink-0 text-forest-800 mt-0.5" />
+                                        <span className="flex-1">
+                                            <span className="block font-body font-semibold text-forest-900">Certificate of Analysis</span>
+                                            <span className="block font-body text-sm text-gray-600">Our specification and a worked batch example</span>
+                                        </span>
+                                        <ArrowRight className="w-5 h-5 shrink-0 text-forest-800" />
+                                    </Link>
+                                </li>
+                            )}
+                            {documents.map(c => (
+                                <li key={c.url}>
+                                    <a href={c.url} target="_blank" rel="noopener noreferrer" className={certCard}>
+                                        <FileText className="w-6 h-6 shrink-0 text-forest-800 mt-0.5" />
+                                        <span className="flex-1">
+                                            <span className="block font-body font-semibold text-forest-900">{c.title}</span>
+                                            {c.note && <span className="block font-body text-sm text-gray-600">{c.note}</span>}
+                                        </span>
+                                        <Download className="w-5 h-5 shrink-0 text-forest-800" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {isShea && <SheaButterQuality />}
 
                 <div className="grid lg:grid-cols-2 gap-12">
                     {/* Feedback */}
