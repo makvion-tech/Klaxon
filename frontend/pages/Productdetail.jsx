@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Star, MapPin, Package, Send, CheckCircle, FileText, Download, ArrowRight } from 'lucide-react'
+import { Star, MapPin, Package, Send, CheckCircle, FileText, Download } from 'lucide-react'
 
 import { StarRating } from '../components/ui/ProductCard'
 import { PageLoader } from '../components/ui/Skeleton'
@@ -35,6 +35,32 @@ const specs = [
     { key: 'unit', label: 'Unit' },
 ]
 
+// The two kinds of request the enquiry form handles.
+const REQUEST_TYPES = {
+    quote: {
+        tab: 'Request a Quote',
+        heading: 'Request a Quote',
+        label: 'Quote request',
+        button: 'Send Enquiry',
+        success: 'Your quote request has been sent.',
+        messageLabel: 'Message *',
+        messageRequired: true,
+        placeholder: 'Describe your requirements, delivery terms and any documents needed...',
+    },
+    coa: {
+        tab: 'Request Certificate of Analysis',
+        heading: 'Request a Certificate of Analysis',
+        label: 'Certificate of Analysis request',
+        button: 'Request Certificate',
+        success: 'Your request has been sent. We will email the Certificate of Analysis as a PDF.',
+        messageLabel: 'Message (optional)',
+        messageRequired: false,
+        placeholder: 'Anything we should know, such as the batch you need or the destination market...',
+    },
+}
+
+const emptyInquiry = { name: '', email: '', company: '', country: '', quantity: '', message: '' }
+
 const inputClass =
     'w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-800'
 const labelClass = 'block font-body text-sm font-semibold text-forest-900 mb-1.5'
@@ -49,7 +75,8 @@ export default function ProductDetail() {
     const [feedbackForm, setFeedbackForm] = useState({ name: '', email: '', rating: 5, comment: '' })
     const [submitting, setSubmitting] = useState(false)
     const [submitted, setSubmitted] = useState(false)
-    const [inquiryForm, setInquiryForm] = useState({ name: '', email: '', company: '', country: '', quantity: '', message: '' })
+    const [requestType, setRequestType] = useState('quote')
+    const [inquiryForm, setInquiryForm] = useState(emptyInquiry)
     const [sendingInquiry, setSendingInquiry] = useState(false)
 
     useEffect(() => {
@@ -57,6 +84,7 @@ export default function ProductDetail() {
         setProduct(null)
         setSubmitted(false)
         setActiveImage(0)
+        setRequestType('quote')
         api.get(`/products/${slug}`)
             .then(res => setProduct(res.data.data))
             .catch(() => toast.error('Product not found'))
@@ -80,13 +108,18 @@ export default function ProductDetail() {
 
     const submitInquiry = async (e) => {
         e.preventDefault()
+        const type = REQUEST_TYPES[requestType]
         setSendingInquiry(true)
         try {
-            await api.post('/inquiries', { ...inquiryForm, productId: product.id })
-            toast.success('Your enquiry has been sent.')
-            setInquiryForm({ name: '', email: '', company: '', country: '', quantity: '', message: '' })
+            // The label goes at the start of the message so it is visible in the admin
+            // even if the backend ignores the requestType field.
+            const userMessage = inquiryForm.message.trim()
+            const message = userMessage ? `[${type.label}] ${userMessage}` : `[${type.label}]`
+            await api.post('/inquiries', { ...inquiryForm, message, requestType, productId: product.id })
+            toast.success(type.success)
+            setInquiryForm(emptyInquiry)
         } catch (err) {
-            toast.error('Failed to send enquiry. Please try again.')
+            toast.error('Failed to send your request. Please try again.')
         } finally {
             setSendingInquiry(false)
         }
@@ -105,6 +138,7 @@ export default function ProductDetail() {
     )
 
     const isShea = /shea/i.test(product.slug || product.name || '')
+    const type = REQUEST_TYPES[requestType]
 
     // Images: product.images from the backend (or the single imageUrl), plus the shea butter photos.
     // Each item can be a plain URL string or an object like { url, alt }.
@@ -122,7 +156,6 @@ export default function ProductDetail() {
     ]
         .filter(c => c.url)
         .filter((c, idx, all) => all.findIndex(x => x.url === c.url) === idx)
-    const showCertificates = documents.length > 0 || isShea
 
     return (
         <div className="min-h-screen bg-white">
@@ -216,8 +249,19 @@ export default function ProductDetail() {
                         </div>
 
                         <div className="flex flex-wrap gap-3">
-                            <a href="#quote" className="bg-forest-900 text-white px-7 py-3.5 rounded-full font-semibold hover:bg-forest-800">
+                            <a
+                                href="#quote"
+                                onClick={() => setRequestType('quote')}
+                                className="bg-forest-900 text-white px-7 py-3.5 rounded-full font-semibold hover:bg-forest-800"
+                            >
                                 Request a Quote
+                            </a>
+                            <a
+                                href="#quote"
+                                onClick={() => setRequestType('coa')}
+                                className="border border-forest-900 text-forest-900 px-7 py-3.5 rounded-full font-semibold hover:bg-forest-900 hover:text-white"
+                            >
+                                Request Certificate of Analysis
                             </a>
                             {company.email && (
                                 <a href={`mailto:${company.email}`} className="border border-forest-900 text-forest-900 px-7 py-3.5 rounded-full font-semibold hover:bg-forest-900 hover:text-white">
@@ -228,23 +272,11 @@ export default function ProductDetail() {
                     </div>
                 </div>
 
-                {/* Certificates */}
-                {showCertificates && (
+                {/* Documents */}
+                {documents.length > 0 && (
                     <div id="certificates" className="mb-16 scroll-mt-28">
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">Certificates and Documents</h2>
                         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {isShea && (
-                                <li>
-                                    <Link to="/certificate-of-analysis" className={certCard}>
-                                        <FileText className="w-6 h-6 shrink-0 text-forest-800 mt-0.5" />
-                                        <span className="flex-1">
-                                            <span className="block font-body font-semibold text-forest-900">Read the Certificate of Analysis</span>
-                                            <span className="block font-body text-sm text-gray-600">See each test result next to our specification, with a plain-English explanation</span>
-                                        </span>
-                                        <ArrowRight className="w-5 h-5 shrink-0 text-forest-800" />
-                                    </Link>
-                                </li>
-                            )}
                             {documents.map(c => (
                                 <li key={c.url}>
                                     <a href={c.url} target="_blank" rel="noopener noreferrer" className={certCard}>
@@ -362,9 +394,31 @@ export default function ProductDetail() {
                         )}
                     </div>
 
-                    {/* Inquiry form */}
+                    {/* Inquiry form: quote or Certificate of Analysis */}
                     <div id="quote" className="scroll-mt-28">
-                        <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">Request a Quote</h2>
+                        <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">{type.heading}</h2>
+
+                        <div role="tablist" aria-label="Request type" className="grid grid-cols-2 gap-2 rounded-full bg-gray-100 p-1 mb-4">
+                            {Object.entries(REQUEST_TYPES).map(([key, t]) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={requestType === key}
+                                    onClick={() => setRequestType(key)}
+                                    className={`rounded-full px-3 py-2.5 text-sm font-semibold transition-colors ${requestType === key ? 'bg-forest-900 text-white' : 'text-forest-900 hover:bg-white'}`}
+                                >
+                                    {t.tab}
+                                </button>
+                            ))}
+                        </div>
+
+                        {requestType === 'coa' && (
+                            <p className="font-body text-sm text-gray-600 mb-4">
+                                Tell us where to send it. We will email the Certificate of Analysis for {product.name} as a PDF.
+                            </p>
+                        )}
+
                         <div className="bg-white rounded-2xl border border-gray-100 p-6">
                             <form onSubmit={submitInquiry} className="space-y-4">
                                 <div className="grid sm:grid-cols-2 gap-4">
@@ -397,13 +451,14 @@ export default function ProductDetail() {
                                         onChange={e => setInquiryForm(p => ({ ...p, quantity: e.target.value }))} />
                                 </div>
                                 <div>
-                                    <label className={labelClass}>Message *</label>
-                                    <textarea className={inputClass} rows={4} placeholder="Describe your requirements, delivery terms and any documents needed..."
+                                    <label className={labelClass}>{type.messageLabel}</label>
+                                    <textarea className={inputClass} rows={4} placeholder={type.placeholder}
                                         value={inquiryForm.message}
-                                        onChange={e => setInquiryForm(p => ({ ...p, message: e.target.value }))} required />
+                                        onChange={e => setInquiryForm(p => ({ ...p, message: e.target.value }))}
+                                        required={type.messageRequired} />
                                 </div>
                                 <button type="submit" disabled={sendingInquiry} className="w-full flex items-center justify-center gap-2 bg-gold-400 text-forest-950 py-3.5 rounded-full font-semibold hover:bg-gold-500 disabled:opacity-50">
-                                    {sendingInquiry ? 'Sending...' : <><Send className="w-4 h-4" /> Send Enquiry</>}
+                                    {sendingInquiry ? 'Sending...' : <><Send className="w-4 h-4" /> {type.button}</>}
                                 </button>
                             </form>
                         </div>

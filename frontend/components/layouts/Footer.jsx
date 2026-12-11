@@ -18,7 +18,6 @@ const links = [
     { to: '/about', label: 'About Us' },
     { to: '/products', label: 'Products' },
     { to: '/how-we-export', label: 'How We Export' },
-    { to: '/certificate-of-analysis', label: 'Certificate of Analysis' },
     { to: '/contact', label: 'Contact Us' },
     { to: '/privacy-policy', label: 'Privacy Policy' },
 ]
