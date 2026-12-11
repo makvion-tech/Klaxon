@@ -9,7 +9,6 @@ import toast from 'react-hot-toast'
 import Navbar from '../components/layouts/Navbar'
 import Footer from '../components/layouts/Footer'
 import { company } from '../components/company'
-import SheaButterQuality from '../components/SheaButterQuality'
 
 // Shea butter files, previously on the Quality Assurance page.
 // Files live in /public, so these paths are served from the site root.
@@ -261,8 +260,6 @@ export default function ProductDetail() {
                         </ul>
                     </div>
                 )}
-
-                {isShea && <SheaButterQuality />}
 
                 <div className="grid lg:grid-cols-2 gap-12">
                     {/* Feedback */}
