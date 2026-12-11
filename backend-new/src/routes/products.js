@@ -70,10 +70,13 @@ export default function productRoutes({ db, images }) {
   r.get('/:id', async (req, res) => res.json({ product: productDto(await get(intId(req.params.id))) }))
 
   r.post('/', canEdit, imageUpload, async (req, res) => {
-    const f = await fields(req.body)
+    let stage = 'validating the form'
     let img = { url: '', id: '' }
-    if (req.file) img = await images.save(req.file)
     try {
+      const f = await fields(req.body)
+      stage = 'uploading the image'
+      if (req.file) img = await images.save(req.file)
+      stage = 'saving to the database'
       const slug = await uniqueSlug(db, 'products', slugify(f.name))
       const row = await db.get(`INSERT INTO products
         (slug, name, category_id, description, origin, grade, purity, moisture, min_order, packaging, unit, image_url, image_id, featured, published, available)
@@ -81,7 +84,10 @@ export default function productRoutes({ db, images }) {
       [slug, f.name, f.category_id, f.description, f.origin, f.grade, f.purity, f.moisture, f.min_order, f.packaging, f.unit, img.url, img.id, f.featured, f.published, f.available])
       res.status(201).json({ product: productDto(await get(row.id)) })
     } catch (e) {
-      await images.remove(img.id)
+      console.error(`[PRODUCT CREATE] failed while ${stage}:`, e)
+      if (img.id) {
+        try { await images.remove(img.id) } catch { /* ignore cleanup errors */ }
+      }
       throw e
     }
   })
