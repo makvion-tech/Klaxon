@@ -8,13 +8,13 @@ import { company } from '../components/company'
 // Results are grouped by table title, then keyed by parameter name.
 // Add `lab` once you have the laboratory's name from the report.
 const batch = {
-    number: 'KFR-2025-1203-002',
+    number: 'KFR-2026-0415-002',
     analysedOn: '2025-12-03',
     lab: '',
     manufacturedOn: '2025-11-28',
     bestBefore: '2027-11-28',
     quantity: '20,000 kg',
-    packing: '25 kg food-grade lined cartons: 800 cartons, 40 per pallet × 20 pallets, 1 × 20 ft FCL',
+    packing: '800 plastic drums (25 litres to 50 litres)',
     spec: {},
     results: {
         'Refined: Physical and Chemical Analysis': {
