@@ -35,6 +35,14 @@ const specs = [
     { key: 'unit', label: 'Unit' },
 ]
 
+// Shea butter has two grades, so it gets one specification table for each.
+const sheaSpecKeys = ['origin', 'grade', 'minOrder', 'packaging', 'unit']
+const sheaShared = { origin: 'Nigeria', minOrder: '1 ton', packaging: '25 kg – 50 kg', unit: 'Metric' }
+const sheaSpecTables = [
+    { title: 'Product Specifications: Unrefined', values: { ...sheaShared, grade: 'Unrefined Shea Butter, Grade A' } },
+    { title: 'Product Specifications: Refined', values: { ...sheaShared, grade: 'Refined N-RBD' } },
+]
+
 // The two kinds of request the form handles. Each one shows different fields.
 const REQUEST_TYPES = {
     quote: {
@@ -161,6 +169,11 @@ export default function ProductDetail() {
     const isShea = /shea/i.test(product.slug || product.name || '')
     const type = REQUEST_TYPES[requestType]
 
+    // Shea butter shows the two fixed tables above; other products use their backend values.
+    const specTables = isShea
+        ? sheaSpecTables.map(t => ({ ...t, rows: specs.filter(s => sheaSpecKeys.includes(s.key)) }))
+        : [{ title: 'Product Specifications', values: product, rows: specs.filter(s => product[s.key]) }]
+
     // Images: product.images from the backend (or the single imageUrl), plus the shea butter photos.
     // Each item can be a plain URL string or an object like { url, alt }.
     const fromApi = product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : []
@@ -254,19 +267,23 @@ export default function ProductDetail() {
 
                         <p className="font-body text-gray-600 leading-relaxed mb-8">{product.description}</p>
 
-                        {/* Specs table */}
-                        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden mb-8">
-                            <div className="px-5 py-3 bg-forest-900">
-                                <h3 className="font-display font-semibold text-white text-sm">Product Specifications</h3>
-                            </div>
-                            <div className="divide-y divide-gray-50">
-                                {specs.filter(s => product[s.key]).map(({ key, label }) => (
-                                    <div key={key} className="flex items-center px-5 py-3">
-                                        <span className="font-body text-xs text-gray-500 w-28 shrink-0">{label}</span>
-                                        <span className="font-body font-medium text-forest-900 text-sm">{product[key]}</span>
+                        {/* Specs tables */}
+                        <div className="space-y-4 mb-8">
+                            {specTables.map(table => (
+                                <div key={table.title} className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                                    <div className="px-5 py-3 bg-forest-900">
+                                        <h3 className="font-display font-semibold text-white text-sm">{table.title}</h3>
                                     </div>
-                                ))}
-                            </div>
+                                    <div className="divide-y divide-gray-50">
+                                        {table.rows.map(({ key, label }) => (
+                                            <div key={key} className="flex items-center px-5 py-3">
+                                                <span className="font-body text-xs text-gray-500 w-28 shrink-0">{label}</span>
+                                                <span className="font-body font-medium text-forest-900 text-sm">{table.values[key]}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
 
                         <div className="flex flex-wrap gap-3">
