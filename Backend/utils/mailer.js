@@ -1,4 +1,3 @@
-// Save as: utils/mailer.js (backend)
 const { Resend } = require('resend');
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -10,9 +9,17 @@ const labels = {
     marketingConsent: 'Marketing consent',
 };
 
-const sendInquiryEmail = async (fields, file) => {
-    if (!resend) throw new Error('RESEND_API_KEY is not set');
+const oneLine = s => String(s || '').replace(/[\r\n]+/g, ' ');
 
+const send = async payload => {
+    if (!resend) throw new Error('RESEND_API_KEY is not set');
+    // Resend returns errors instead of throwing them
+    const { error } = await resend.emails.send(payload);
+    if (error) throw new Error(error.message);
+};
+
+// To your team
+const sendInquiryEmail = async (fields, file, requestLabel = 'Enquiry') => {
     const text = Object.entries(labels)
         .map(([key, label]) => {
             const value = key === 'marketingConsent' ? (fields[key] ? 'Yes' : 'No') : fields[key];
@@ -20,16 +27,29 @@ const sendInquiryEmail = async (fields, file) => {
         })
         .join('\n');
 
-    // Resend returns errors instead of throwing them
-    const { error } = await resend.emails.send({
+    await send({
         from: process.env.MAIL_FROM,
         to: process.env.NOTIFY_EMAIL,
         replyTo: fields.email,
-        subject: `New enquiry: ${fields.product} from ${fields.name}`.replace(/[\r\n]+/g, ' '),
+        subject: oneLine(`${requestLabel}: ${fields.product} from ${fields.name}`),
         text,
         attachments: file ? [{ filename: file.originalname, content: file.buffer }] : undefined,
     });
-    if (error) throw new Error(error.message);
 };
 
-module.exports = { sendInquiryEmail };
+// To the visitor
+const sendConfirmationEmail = async (fields, isCoa = false) => {
+    const next = isCoa
+        ? 'We will email you the Certificate of Analysis as a PDF.'
+        : 'Our export team will reply with a quotation within 24 hours.';
+
+    await send({
+        from: process.env.MAIL_FROM,
+        to: fields.email,
+        replyTo: process.env.NOTIFY_EMAIL,
+        subject: oneLine(`We received your request about ${fields.product}`),
+        text: `Hello ${fields.name},\n\nThank you for contacting us about ${fields.product}. ${next}\n\nIf you need to add anything, just reply to this email.\n`,
+    });
+};
+
+module.exports = { sendInquiryEmail, sendConfirmationEmail };

@@ -1,6 +1,5 @@
-// Save as: controller/inquiryController.js (backend)
 const prisma = require('../prisma');
-const { sendInquiryEmail } = require('../utils/mailer');
+const { sendInquiryEmail, sendConfirmationEmail } = require('../utils/mailer');
 
 // Only these fields can be set by a visitor
 const allowed = [
@@ -17,6 +16,12 @@ const createInquiry = async (req, res, next) => {
         }
         data.marketingConsent = String(body.marketingConsent) === 'true';
 
+        // The product page sends productId only, so look up the name
+        if (!data.product && data.productId) {
+            const p = await prisma.product.findUnique({ where: { id: data.productId }, select: { name: true } });
+            if (p) data.product = p.name;
+        }
+
         const missing = ['name', 'email', 'country', 'product'].filter(key => !data[key]);
         if (missing.length) {
             return res.status(400).json({ message: `Please fill in: ${missing.join(', ')}.` });
@@ -25,19 +30,22 @@ const createInquiry = async (req, res, next) => {
             return res.status(400).json({ message: 'Please enter a valid email address.' });
         }
 
+        const isCoa = body.requestType === 'coa';
+        const requestLabel = isCoa ? 'Certificate of Analysis request' : 'New enquiry';
+
         const inquiry = await prisma.inquiry.create({ data });
         console.log('Inquiry saved:', inquiry.id);
 
-        let emailed = true;
-        try {
-            await sendInquiryEmail(data, req.file);
-        } catch (mailErr) {
-            emailed = false;
-            console.error('Inquiry saved, but email failed:', inquiry.id, mailErr.message);
-        }
+        // Team notification and visitor confirmation are independent
+        const [team, visitor] = await Promise.allSettled([
+            sendInquiryEmail(data, req.file, requestLabel),
+            sendConfirmationEmail(data, isCoa),
+        ]);
+        if (team.status === 'rejected') console.error('Team email failed:', inquiry.id, team.reason?.message);
+        if (visitor.status === 'rejected') console.error('Visitor email failed:', inquiry.id, visitor.reason?.message);
 
-        // Attachments are only emailed, not stored, so a failed email loses the file
-        if (req.file && !emailed) {
+        // Attachments are only emailed, not stored, so a failed team email loses the file
+        if (req.file && team.status === 'rejected') {
             return res.status(502).json({
                 message: 'We saved your enquiry, but your attachment did not go through. Please send it to us on WhatsApp.',
             });
