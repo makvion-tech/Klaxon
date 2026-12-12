@@ -8,7 +8,7 @@ import { company } from '../components/company'
 // Results are grouped by table title, then keyed by parameter name.
 // Add `lab` once you have the laboratory's name from the report.
 const batch = {
-    number: 'EMI-RSB-2025-1203-001',
+    number: 'KFR-2025-1203-001',
     analysedOn: '2025-12-03',
     lab: '',
     manufacturedOn: '2025-11-28',

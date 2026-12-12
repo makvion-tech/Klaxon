@@ -35,7 +35,7 @@ const specs = [
     { key: 'unit', label: 'Unit' },
 ]
 
-// The two kinds of request the enquiry form handles.
+// The two kinds of request the form handles. Each one shows different fields.
 const REQUEST_TYPES = {
     quote: {
         tab: 'Request a Quote',
@@ -46,6 +46,10 @@ const REQUEST_TYPES = {
         messageLabel: 'Message *',
         messageRequired: true,
         placeholder: 'Describe your requirements, delivery terms and any documents needed...',
+        countryLabel: 'Country *',
+        countryRequired: true,
+        showQuantity: true,
+        showBatch: false,
     },
     coa: {
         tab: 'Request Certificate of Analysis',
@@ -53,13 +57,17 @@ const REQUEST_TYPES = {
         label: 'Certificate of Analysis request',
         button: 'Request Certificate',
         success: 'Your request has been sent. We will email the Certificate of Analysis as a PDF.',
-        messageLabel: 'Message (optional)',
+        messageLabel: 'Notes (optional)',
         messageRequired: false,
-        placeholder: 'Anything we should know, such as the batch you need or the destination market...',
+        placeholder: 'Anything we should know, such as the destination market or who needs the certificate...',
+        countryLabel: 'Destination Country',
+        countryRequired: false,
+        showQuantity: false,
+        showBatch: true,
     },
 }
 
-const emptyInquiry = { name: '', email: '', company: '', country: '', quantity: '', message: '' }
+const emptyInquiry = { name: '', email: '', company: '', country: '', quantity: '', batch: '', message: '' }
 
 const inputClass =
     'w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-800'
@@ -111,15 +119,28 @@ export default function ProductDetail() {
         const type = REQUEST_TYPES[requestType]
         setSendingInquiry(true)
         try {
-            // The label goes at the start of the message so it is visible in the admin
-            // even if the backend ignores the requestType field.
-            const userMessage = inquiryForm.message.trim()
-            const message = userMessage ? `[${type.label}] ${userMessage}` : `[${type.label}]`
-            await api.post('/inquiries', { ...inquiryForm, message, requestType, productId: product.id })
+            // Only send the fields that belong to the chosen form.
+            // The batch number travels inside the message, so no backend change is needed.
+            const parts = []
+            if (type.showBatch && inquiryForm.batch.trim()) parts.push(`Batch: ${inquiryForm.batch.trim()}`)
+            if (inquiryForm.message.trim()) parts.push(inquiryForm.message.trim())
+            const body = parts.join('. ')
+            const message = body ? `[${type.label}] ${body}` : `[${type.label}]`
+
+            await api.post('/inquiries', {
+                name: inquiryForm.name,
+                email: inquiryForm.email,
+                company: inquiryForm.company,
+                country: inquiryForm.country,
+                quantity: type.showQuantity ? inquiryForm.quantity : '',
+                message,
+                requestType,
+                productId: product.id,
+            })
             toast.success(type.success)
             setInquiryForm(emptyInquiry)
         } catch (err) {
-            toast.error('Failed to send your request. Please try again.')
+            toast.error(err.response?.data?.message || 'Failed to send your request. Please try again.')
         } finally {
             setSendingInquiry(false)
         }
@@ -394,7 +415,7 @@ export default function ProductDetail() {
                         )}
                     </div>
 
-                    {/* Inquiry form: quote or Certificate of Analysis */}
+                    {/* Request form: quote or Certificate of Analysis */}
                     <div id="quote" className="scroll-mt-28">
                         <h2 className="font-display text-2xl font-bold text-forest-900 mb-6">{type.heading}</h2>
 
@@ -421,6 +442,10 @@ export default function ProductDetail() {
 
                         <div className="bg-white rounded-2xl border border-gray-100 p-6">
                             <form onSubmit={submitInquiry} className="space-y-4">
+                                <div>
+                                    <label className={labelClass}>Product</label>
+                                    <input className={`${inputClass} bg-gray-50`} value={product.name} readOnly />
+                                </div>
                                 <div className="grid sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className={labelClass}>Full Name *</label>
@@ -440,19 +465,32 @@ export default function ProductDetail() {
                                             onChange={e => setInquiryForm(p => ({ ...p, company: e.target.value }))} />
                                     </div>
                                     <div>
-                                        <label className={labelClass}>Country *</label>
+                                        <label className={labelClass}>{type.countryLabel}</label>
                                         <input className={inputClass} placeholder="Germany" value={inquiryForm.country}
-                                            onChange={e => setInquiryForm(p => ({ ...p, country: e.target.value }))} required />
+                                            onChange={e => setInquiryForm(p => ({ ...p, country: e.target.value }))}
+                                            required={type.countryRequired} />
                                     </div>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>Required Quantity</label>
-                                    <input className={inputClass} placeholder="e.g. 50 MT per month" value={inquiryForm.quantity}
-                                        onChange={e => setInquiryForm(p => ({ ...p, quantity: e.target.value }))} />
-                                </div>
+
+                                {type.showQuantity && (
+                                    <div>
+                                        <label className={labelClass}>Required Quantity</label>
+                                        <input className={inputClass} placeholder="e.g. 50 MT per month" value={inquiryForm.quantity}
+                                            onChange={e => setInquiryForm(p => ({ ...p, quantity: e.target.value }))} />
+                                    </div>
+                                )}
+
+                                {type.showBatch && (
+                                    <div>
+                                        <label className={labelClass}>Batch Number (optional)</label>
+                                        <input className={inputClass} placeholder="Leave blank for the latest batch" value={inquiryForm.batch}
+                                            onChange={e => setInquiryForm(p => ({ ...p, batch: e.target.value }))} />
+                                    </div>
+                                )}
+
                                 <div>
                                     <label className={labelClass}>{type.messageLabel}</label>
-                                    <textarea className={inputClass} rows={4} placeholder={type.placeholder}
+                                    <textarea className={inputClass} rows={type.showBatch ? 3 : 4} placeholder={type.placeholder}
                                         value={inquiryForm.message}
                                         onChange={e => setInquiryForm(p => ({ ...p, message: e.target.value }))}
                                         required={type.messageRequired} />
