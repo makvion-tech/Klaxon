@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { HttpError, text, emailOk, intId, pageParams, likeTerm } from '../util.js'
 import { PRODUCT_SELECT, productDto } from './products.js'
+import { sendTeamEmail, sendVisitorEmail } from '../mailer.js'
 
 // Endpoints the public website uses. No sign-in; only published content is exposed.
 // Responses use the shape the website pages already expect: { data, pagination }.
@@ -97,20 +98,38 @@ export default function publicRoutes({ db, formLimiter }) {
     const product = await productFromBody(b)
     const quantity = text(b, 'quantity', 'Quantity', { max: 100 })
     const kind = b.kind === 'quote' || product || quantity ? 'quote' : 'enquiry'
+    const isCoa = b.requestType === 'coa'
+
+    const f = {
+      name: text(b, 'name', 'Name', { max: 100, required: true }),
+      email,
+      phone: text(b, 'phone', 'Phone', { max: 40 }),
+      company: text(b, 'company', 'Company', { max: 120 }),
+      country: text(b, 'country', 'Country', { max: 80 }),
+      quantity,
+      product: product ? product.name : text(b, 'product', 'Product', { max: 150 }),
+      message: text(b, 'message', 'Message', { max: 5000 }) || '-',
+      // These are not stored in the table, but are included in the team email
+      port: text(b, 'port', 'Destination port', { max: 100 }),
+      incoterm: text(b, 'incoterm', 'Incoterm', { max: 50 }),
+      specifications: text(b, 'specifications', 'Specifications', { max: 2000 }),
+      marketingConsent: b.marketingConsent === true || b.marketingConsent === 'true',
+      isCoa,
+      requestLabel: isCoa ? 'Certificate of Analysis request' : kind === 'quote' ? 'Quote request' : 'Enquiry',
+    }
+
     await db.run(
       'INSERT INTO enquiries (kind, name, email, phone, company, country, quantity, product, message) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-      [
-        kind,
-        text(b, 'name', 'Name', { max: 100, required: true }),
-        email,
-        text(b, 'phone', 'Phone', { max: 40 }),
-        text(b, 'company', 'Company', { max: 120 }),
-        text(b, 'country', 'Country', { max: 80 }),
-        quantity,
-        product ? product.name : text(b, 'product', 'Product', { max: 150 }),
-        text(b, 'message', 'Message', { max: 5000, required: true }),
-      ])
+      [kind, f.name, f.email, f.phone, f.company, f.country, f.quantity, f.product, f.message])
+
+    // The enquiry is saved, so reply to the visitor now and send the emails after.
     res.status(201).json({ ok: true, message: 'Your enquiry has been sent.' })
+
+    const [team, visitor] = await Promise.allSettled([sendTeamEmail(f), sendVisitorEmail(f)])
+    if (team.status === 'fulfilled') console.log('[MAIL] team email sent', team.value?.id)
+    else console.error('[MAIL] team email FAILED:', team.reason?.message)
+    if (visitor.status === 'fulfilled') console.log('[MAIL] visitor email sent', visitor.value?.id)
+    else console.error('[MAIL] visitor email FAILED:', visitor.reason?.message)
   }
   r.post('/enquiries', formLimiter, submitEnquiry)
   r.post('/inquiries', formLimiter, submitEnquiry)
