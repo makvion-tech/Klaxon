@@ -14,7 +14,7 @@ const batch = {
     manufacturedOn: '2025-11-28',
     bestBefore: '2027-11-28',
     quantity: '20,000 kg',
-    packing: '800 plastic drums (25 litres to 50 litres)',
+    packing: '800 plastic drums (25 litres to 50 litres), 40 per pallet × 20 pallets, 1 × 20 ft FCL',
     spec: {},
     results: {
         'Refined: Physical and Chemical Analysis': {
