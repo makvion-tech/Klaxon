@@ -16,8 +16,13 @@ const StarRating = ({ rating, size = 'sm' }) => {
     )
 }
 
+// Shea butter comes in two grades, so its card details are set here.
+const sheaFacts = { origin: 'Nigeria', grade: 'Unrefined Grade A, Refined N-RBD', minOrder: '1 ton' }
+
 export default function ProductCard({ product }) {
-    const { name, slug, description, origin, imageUrl, category, isFeatured, isAvailable, minOrder, grade } = product
+    const { name, slug, description, imageUrl, category, isFeatured, isAvailable } = product
+    const isShea = /shea/i.test(slug || name || '')
+    const { origin, grade, minOrder } = isShea ? sheaFacts : product
 
     const facts = [
         ['Origin', origin],
