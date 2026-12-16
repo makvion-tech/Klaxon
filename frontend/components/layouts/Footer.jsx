@@ -9,7 +9,6 @@ const products = [
     { name: 'Cashew Nuts', slug: 'cashew-nuts' },
     { name: 'Cocoa Beans', slug: 'cocoa-beans' },
     { name: 'Hibiscus', slug: 'hibiscus' },
-    { name: 'Cassava Flour', slug: 'cassava-flour' },
     { name: 'Turmeric', slug: 'turmeric' },
 ]
 
