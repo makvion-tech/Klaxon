@@ -8,8 +8,8 @@ import { whatsappLink } from '../components/content'
 
 const details = [
     { icon: MapPin, label: 'Address', value: company.address },
-    { icon: Phone, label: 'Phone', value: company.phone },
-    { icon: Mail, label: 'Email', value: company.email },
+    { icon: Phone, label: 'Phone', value: company.phone, href: `tel:${company.phone?.replace(/\s/g, '')}` },
+    { icon: Mail, label: 'Email', value: company.email, href: `mailto:${company.email}` },
 ].filter(d => d.value)
 
 export default function Contact() {
@@ -26,14 +26,18 @@ export default function Contact() {
                 <div className="lg:col-span-2 bg-gold-400 rounded-2xl p-8">
                     <h2 className="font-display text-2xl font-bold text-forest-950 mb-6">Contact Details</h2>
                     <ul className="space-y-6">
-                        {details.map(({ icon: Icon, label, value }) => (
+                        {details.map(({ icon: Icon, label, value, href }) => (
                             <li key={label} className="flex gap-4">
                                 <span className="w-10 h-10 shrink-0 rounded-full bg-forest-900 flex items-center justify-center">
                                     <Icon className="w-5 h-5 text-white" />
                                 </span>
                                 <div className="font-body text-forest-950 break-words min-w-0">
                                     <p className="font-semibold">{label}</p>
-                                    <p className="text-sm">{value}</p>
+                                    {href ? (
+                                        <a href={href} className="text-sm underline underline-offset-4">{value}</a>
+                                    ) : (
+                                        <p className="text-sm">{value}</p>
+                                    )}
                                 </div>
                             </li>
                         ))}
